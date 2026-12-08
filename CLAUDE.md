@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ARBCApps2 is the **ARBC Apps Hub**: one Angular web app with one login that launches several apps, each with its own .NET 10 API and database schema. It replaces the old ARBCApps repo, where each app lived on its own long-lived branch.
 
-- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.0.0). No projects yet.
+- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.1.0). No projects yet.
 - **Next:** CI skeleton, then Conference Ask Us moves into `apps/conference/` and its auth is extracted into `identity/`.
 - **Planned apps:** Conference Ask Us, Hymns, Finance, and a new Sermons app (mobile-first pilot, Angular + Capacitor if the audio spike passes).
 
@@ -36,9 +36,12 @@ ARBCApps2 is the **ARBC Apps Hub**: one Angular web app with one login that laun
 Features are planned with Spec Kit 1.2.6 (PowerShell scripts, Claude skills in `.claude/skills/speckit-*`).
 
 - Flow: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
-- Specs live in one root `specs/` folder. Put the app or area in the name: `specs/NNN-<app>-<feature>` (e.g. `specs/003-conference-move-to-hub`, `specs/004-identity-api`).
-- Spec Kit does not create git branches; it tracks the current feature in `.specify/feature.json`. Branches still follow `<area>/<short-name>`.
-- Specs and plans go through PRs like code.
+- **Every feature needs a spec** in the specs folder of the area that owns the code (constitution, Feature Documentation): `apps/<app>/specs/`, `identity/specs/`, `shared/specs/` or `web/specs/`. Only work spanning several areas goes in the root `specs/`.
+- **Always set the folder when running `/speckit-specify`:** pass `SPECIFY_FEATURE_DIRECTORY=<area>/specs/NNN-<feature>` (e.g. `apps/conference/specs/001-move-to-hub`). Without it, Spec Kit falls back to the root `specs/`. Pick `NNN` as the next number in that area's specs folder; Spec Kit's auto-numbering only scans the root. If the owning area is unclear, ask.
+- One Spec Kit install at the root serves every area. `/speckit-plan`, `/speckit-tasks` and `/speckit-implement` follow the folder saved in `.specify/feature.json`.
+- Before implementing a feature, check that its spec exists; if not, run `/speckit-specify` first or confirm the change is exempt.
+- Spec Kit does not create git branches. Branches still follow `<area>/<short-name>`.
+- Specs and plans go through PRs like code, and a feature PR links its spec folder.
 - Plans are checked against `.specify/memory/constitution.md`, which must stay consistent with the `ai-context/` standards.
 
 ## Gotchas

@@ -108,13 +108,34 @@ Rationale: every moving part costs a three-person team time to learn, run and up
 - `main` is the only long-lived branch. All changes reach it through a pull request; direct
   pushes to `main` are not allowed.
 - Branches are short-lived and named `<area>/<short-name>`.
-- Features of meaningful size are planned with Spec Kit. Specs live in
-  `specs/NNN-<app>-<feature>` and are reviewed in PRs like code.
+- Every feature MUST be documented with a Spec Kit spec (see Feature Documentation below).
 - Every plan MUST pass the Constitution Check. Any violation MUST be recorded and justified in
   the plan's Complexity Tracking table, or the design changes.
 - Changes touching many files or crossing layers or apps need a short written plan approved
   before implementation.
 - Reviewers MUST check each PR for secrets, app-boundary violations and missing tests.
+
+## Feature Documentation
+
+Every feature added to or changed in the hub is documented where its code lives.
+
+- **What counts as a feature:** new or changed user-visible behavior, a new or changed API
+  endpoint or contract, a database schema change, or a new app, page or screen.
+- **Where the spec lives:** in the specs folder of the area that owns the code:
+  `apps/<app>/specs/`, `identity/specs/`, `shared/specs/` or `web/specs/`. Work that spans
+  several areas goes in the root `specs/`. Folders are named `NNN-<feature>`, numbered
+  sequentially within each specs folder.
+- **What it contains:** at least `spec.md`, `plan.md` and `tasks.md` from the Spec Kit flow.
+- **When:** the spec MUST be merged before, or in the same PR as, the implementation. A PR
+  that implements a feature MUST link its spec folder.
+- **Later changes:** changing a documented feature's behavior needs a new spec that references
+  the earlier one, so the history of decisions stays readable.
+- **Exempt:** bug fixes that restore already-specified behavior, refactors with no behavior
+  change, dependency updates, documentation, test-only and CI-only changes. An exempt PR MUST
+  state which exemption applies.
+
+Rationale: each app's folder carries its own record of what it does and why, so any team
+member or AI assistant can work on an app without relying on memory or chat history.
 
 ## Governance
 
@@ -128,4 +149,4 @@ Rationale: every moving part costs a three-person team time to learn, run and up
   and wording.
 - Compliance is reviewed in every PR review and in every plan's Constitution Check.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 1.1.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08

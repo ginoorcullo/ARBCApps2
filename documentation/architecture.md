@@ -113,22 +113,27 @@ One repo and one main branch, with each app in its own folder. That replaces the
 ```
 ARBCApps2/
   identity/          Identity API (Domain/Application/Infrastructure/Api + tests)
+    specs/           identity features
   apps/
     conference/      Conference Ask Us API + tests
+      specs/         Conference features: NNN-<feature>
     <next-app>/
   shared/            .NET shared libraries
+    specs/           shared library features
   web/
+    specs/           shell and cross-app UI features
     src/app/shell/       login, launcher, routing
     src/app/apps/<app>/  one folder per app
     src/app/core/        interceptors, guards, auth state
     src/app/shared/      reusable components, theme
-  specs/             Spec Kit features: NNN-<app>-<feature>
+  specs/             hub-wide features that span several areas
   .github/workflows/ CI + migrate workflows per API, filtered by path
   ai-context/        coding, Angular and hosting standards
   documentation/     this file and other reference docs
 ```
 
 - **Branches:** `main` plus short-lived branches named `<area>/<short-name>`, with PRs into `main`.
+- **Specs per area:** every feature is documented with a Spec Kit spec in the specs folder of the area that owns it. One Spec Kit install at the root serves all of them.
 - **Ownership:** a `CODEOWNERS` file assigns each app folder to a person, so PRs touching it ask them to review.
 - **CI by path:** a change under `apps/conference/` builds and tests only Conference, while a change under `shared/` runs everything.
 - **Deploys per app:** each API has its own migrate tag (`<app>-migrate-*`) and its own Render deploy hook.
