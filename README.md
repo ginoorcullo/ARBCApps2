@@ -35,4 +35,4 @@ Skeleton only. The migration from the old ARBCApps repo happens app by app; Conf
 
 - `main` is the only long-lived branch. Work on a short-lived branch and open a PR; PRs are reviewed before they merge.
 - **This repository is public.** Never commit connection strings, signing keys, passwords or `.env` files. Use `dotnet user-secrets` locally and environment variables on Render and Netlify.
-- Read `CLAUDE.md` and the files in `ai-context/` before starting work.
+- Read `documentation/architecture.md` for the overall design, and `CLAUDE.md` plus the files in `ai-context/` before starting work.

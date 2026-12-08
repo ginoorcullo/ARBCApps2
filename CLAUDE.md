@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ARBCApps2 is the **ARBC Apps Hub**: one Angular web app with one login that launches several apps, each with its own .NET 10 API and database schema. It replaces the old ARBCApps repo, where each app lived on its own long-lived branch.
 
-- **Now:** repository skeleton only (folders, standards, solution file). No projects yet.
+- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.0.0). No projects yet.
 - **Next:** CI skeleton, then Conference Ask Us moves into `apps/conference/` and its auth is extracted into `identity/`.
 - **Planned apps:** Conference Ask Us, Hymns, Finance, and a new Sermons app (mobile-first pilot, Angular + Capacitor if the audio spike passes).
 
@@ -49,6 +49,7 @@ Features are planned with Spec Kit 1.2.6 (PowerShell scripts, Claude skills in `
 
 Before starting any task, read the following files to get the full context of the project:
 
+- @documentation/architecture.md — the hub's architecture, decisions and reasons, migration plan, open questions
 - @ai-context/ai-interaction.md — how Claude should behave: questions, scope, teaching, approvals
 - @ai-context/coding-standards.md — C# style, error handling, libraries, layer rules
 - @ai-context/angular-standards.md — Angular components, signals, hub structure, styling, testing (web/)
