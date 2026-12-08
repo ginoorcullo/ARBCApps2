@@ -31,6 +31,16 @@ ARBCApps2 is the **ARBC Apps Hub**: one Angular web app with one login that laun
 - Each deployable watches its own folder on `main`: the web app (`web/`), the identity API (`identity/`, `shared/`), each app API (`apps/<app>/`, `shared/`).
 - Migrations never run at API startup. Each app has its own migrate workflow, triggered by a tag such as `conference-migrate-*`; it applies the idempotent script to Neon, then triggers that API's Render deploy. See `ai-context/hosting.md`.
 
+## Spec Kit
+
+Features are planned with Spec Kit 1.2.6 (PowerShell scripts, Claude skills in `.claude/skills/speckit-*`).
+
+- Flow: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
+- Specs live in one root `specs/` folder. Put the app or area in the name: `specs/NNN-<app>-<feature>` (e.g. `specs/003-conference-move-to-hub`, `specs/004-identity-api`).
+- Spec Kit does not create git branches; it tracks the current feature in `.specify/feature.json`. Branches still follow `<area>/<short-name>`.
+- Specs and plans go through PRs like code.
+- Plans are checked against `.specify/memory/constitution.md`, which must stay consistent with the `ai-context/` standards.
+
 ## Gotchas
 
 - **The repo is public.** Secrets live only in `dotnet user-secrets` and host environment variables. Check every diff for connection strings, keys and passwords before committing.
