@@ -1,50 +1,131 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# ARBC Apps Hub Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. App Independence
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Each app is a self-contained unit inside the hub.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- An app MUST NOT reference another app's .NET projects or Angular folders.
+- An app MUST own its PostgreSQL schemas and migrations, and MUST NOT read or write another
+  app's tables. Cross-app needs go through an API.
+- Code needed by two or more apps MUST move to `shared/` (.NET) or `web/src/app/core` /
+  `web/src/app/shared` (Angular). Shared code MUST NOT contain app-specific business rules.
+- A change for one app MUST stay inside that app's folder unless it deliberately moves code
+  into shared code.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Rationale: independent apps can be built, tested, deployed and later split out (into their
+own service or microfrontend) without rewrites, and one app's failure stays contained.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. Clean Architecture and CQRS
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Every API (identity and each app) follows the same layered structure.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Layers are `Domain`, `Application`, `Infrastructure` and `Api`. Dependencies point inward
+  only: Domain depends on nothing except `shared/` primitives; Application on Domain;
+  Infrastructure on Application and Domain; Api is the composition root.
+- Each use case is one MediatR command or query record with one handler. Commands change state
+  through domain entities; queries never modify state.
+- Business rules MUST live in Domain entities, not in handlers, controllers or Infrastructure.
+- EF Core MUST stay in Infrastructure. Controllers MUST stay thin and expose DTOs, never
+  domain entities.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Rationale: one consistent shape across apps lets three people, and AI assistants, move between
+apps without relearning the codebase.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### III. Explicit Results and Validated Input
+
+Expected failures are values, not exceptions.
+
+- Validation, not-found and conflict outcomes MUST be returned as `Result` / `Result<T>`,
+  defined once in `shared/`. Exceptions are reserved for unexpected or programmer errors.
+- Every command and query with input MUST have a FluentValidation validator, run before the
+  handler by the shared `ValidationBehavior`.
+- Only the Api layer maps failures to HTTP responses, as `ProblemDetails`. The web app maps
+  `ProblemDetails` in one HTTP interceptor.
+
+Rationale: callers see every expected failure in the type system, and clients get one
+consistent error format from every app.
+
+### IV. Tested Behavior
+
+Behavior is proven by automated tests before it merges.
+
+- Every handler, validator and domain rule MUST have unit tests (NUnit 4). Every API endpoint
+  added or changed MUST have an API test.
+- Database tests MUST run against a Testcontainers PostgreSQL, never against Neon.
+- Every Angular service and non-trivial component MUST have a Vitest spec next to it, with
+  HTTP mocked through `provideHttpClientTesting()`.
+- CI MUST pass for every PR before merge.
+
+Rationale: with a small team and AI-assisted code, tests are the main guard against
+regressions that a reviewer cannot spot in a diff.
+
+### V. Secure by Default
+
+The repository is public and every app shares one login.
+
+- Secrets (connection strings, signing keys, deploy hooks, storage keys, passwords) MUST NOT
+  be committed anywhere, including examples, tests and docs. They live in `dotnet
+  user-secrets` locally and in host environment variables or GitHub secrets.
+- Only the identity API issues tokens (RS256). App APIs MUST validate tokens with the public
+  key and enforce their own per-app roles.
+- Anonymous endpoints MUST be explicit (`[AllowAnonymous]`) and justified by the use case.
+- CORS MUST use an explicit allow-list of known origins; `AllowAnyOrigin` is forbidden in
+  production.
+
+Rationale: anything committed to a public repo is permanently exposed, and a flaw in shared
+authentication affects every app at once.
+
+### VI. Simplicity First
+
+Choose the simplest design that meets today's need.
+
+- New NuGet or npm packages require approval, naming the package and why it is needed.
+- Extra infrastructure (microfrontends, additional services, message queues, caches) MUST NOT
+  be introduced without a concrete, current need recorded in the plan's Complexity Tracking.
+- Prefer extending an existing app or shared library over creating a new project.
+
+Rationale: every moving part costs a three-person team time to learn, run and upgrade.
+
+## Platform and Technology Constraints
+
+- **Back end:** .NET 10, ASP.NET Core controllers, MediatR, FluentValidation, EF Core with
+  Npgsql. `Nullable` and `ImplicitUsings` enabled in every project.
+- **Front end:** Angular 22, standalone components, signals, OnPush, Angular Material, strict
+  TypeScript. Apps are lazy-loaded routes in one Angular app. Layouts are mobile-first.
+- **Data:** Neon PostgreSQL. Migrations are committed, backward compatible, and MUST NOT run
+  at API startup; they are applied by CI as idempotent scripts, triggered per app by tag.
+- **Hosting:** APIs ship as Docker images on Render; the web app is a static build on Netlify;
+  files and audio live in Cloudflare R2 behind its CDN, and APIs store only file details and
+  URLs. Configuration comes from environment variables, so any host that runs Docker images
+  can replace Render.
+- Detailed rules live in `ai-context/coding-standards.md`, `ai-context/angular-standards.md`
+  and `ai-context/hosting.md`.
+
+## Development Workflow and Quality Gates
+
+- `main` is the only long-lived branch. All changes reach it through a pull request; direct
+  pushes to `main` are not allowed.
+- Branches are short-lived and named `<area>/<short-name>`.
+- Features of meaningful size are planned with Spec Kit. Specs live in
+  `specs/NNN-<app>-<feature>` and are reviewed in PRs like code.
+- Every plan MUST pass the Constitution Check. Any violation MUST be recorded and justified in
+  the plan's Complexity Tracking table, or the design changes.
+- Changes touching many files or crossing layers or apps need a short written plan approved
+  before implementation.
+- Reviewers MUST check each PR for secrets, app-boundary violations and missing tests.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution takes precedence over other practices in this repository. The
+  `ai-context/` files and `CLAUDE.md` hold the detailed rules and MUST stay consistent with it;
+  if they conflict, the conflict is fixed in the same PR that finds it.
+- Amendments are made through a pull request that updates this file, states the reason, and
+  updates any affected `ai-context/` files or templates.
+- Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR
+  for adding a principle or section or materially expanding guidance, PATCH for clarifications
+  and wording.
+- Compliance is reviewed in every PR review and in every plan's Constitution Check.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
