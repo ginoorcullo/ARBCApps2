@@ -93,6 +93,7 @@ React apps rely on several independent libraries, so upgrades are kept small and
 
 - The lockfile (`package-lock.json`) is committed; CI installs with `npm ci`.
 - Dependabot (configured when `web/` is scaffolded) opens grouped weekly update PRs and security alerts, with a cooldown of a few days before suggesting brand-new versions. Each PR merges only when CI passes.
+- **Install scripts are off:** a project `.npmrc` sets `ignore-scripts=true`, so packages cannot run code automatically during `npm install` (the route used in the March 2026 Axios compromise). Set this up and verify the build when `web/` is scaffolded. A package that genuinely needs its install script gets it run explicitly (e.g. `npm rebuild <package>`), documented in the PR that adds it.
 - Upgrade one major version at a time, in its own PR, with tests.
 - Prefer well-established, actively maintained libraries; avoid small single-purpose packages.
 - Screens use libraries through our own hooks and components where practical, so an upgrade or swap touches one place.
