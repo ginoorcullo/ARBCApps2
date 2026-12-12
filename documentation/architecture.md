@@ -13,16 +13,17 @@ Decided so far:
 | Area | Decision | Why |
 | --- | --- | --- |
 | Hub model | One login + launcher; apps stay separate | One app breaking doesn't take down the others |
-| Front end | Angular 22 single-page app | Hymns already runs on Angular 22, the standards exist, and an opinionated framework keeps a mixed-skill team consistent |
-| Loading apps | Lazy-loaded routes inside one Angular app | Far less setup than microfrontends for a team of 3 |
+| Front end | React single-page app (Vite, MUI) | Opens a native mobile path later (Expo reusing shared logic); one teammate already knows React; Hymns is being rewritten anyway |
+| Loading apps | Lazy-loaded routes inside one React app | Far less setup than microfrontends for a team of 3 |
+| Mobile | Later, as an Expo (React Native) app reusing `packages/` | Native apps without rewriting API clients, types and data hooks |
 | Back end | .NET, one API per app + one identity API | Keeps the Clean Architecture + CQRS layout already in use |
-| Rejected | React, Next.js, microfrontends | React means rewriting Hymns (~38 components) for no new features; Next.js adds a second server next to .NET; microfrontends solve a many-team problem |
+| Rejected | Angular, Vue, Next.js, Flutter, microfrontends | Angular and Vue only reach mobile through Capacitor web views; Next.js adds a second server next to .NET; Flutter shares no code with the web; microfrontends solve a many-team problem |
 | Team | 3 developers, one repo | Folder ownership; UI, each API and migrations still deploy separately |
 
 ## Architecture
 
 ```
-            Angular web app · Netlify
+            React web app · Netlify
    ┌───────────────┬──────────────────┬────────────────────────┐
    │ Shell: login  │ Conference pages │ Other app pages (lazy) │
    │ + launcher    │                  │                        │
@@ -50,34 +51,37 @@ Each API talks only to its own data. Apps trust identity's public key, so none o
 
 ## Front end
 
-One Angular 22 app following `ai-context/angular-standards.md`: standalone components, signals, OnPush, Angular Material. Each app is a lazy-loaded route whose code downloads only when someone first opens it.
+One React app built with Vite, following `ai-context/react-standards.md`: React Router, TanStack Query, React Hook Form + Zod, MUI. Each app is a lazy-loaded route whose code downloads only when someone first opens it.
 
-```ts
-{ path: 'conference', loadChildren: () => import('./apps/conference/conference.routes') }
+```tsx
+{ path: 'conference/*', lazy: () => import('./apps/conference/routes') }
 // /conference/** loads the conference bundle on first visit only
 ```
 
-- **Shell** (`web/src/app/shell`): login, the launcher page, the top bar, and routing to each app.
-- **Apps** (`web/src/app/apps/<app>`): one folder per app with its own routes, pages, components and services. It follows the feature-folder layout in the standards.
-- **Shared** (`web/src/app/shared`, `web/src/app/core`): the auth interceptor, the `ProblemDetails` error interceptor, guards, the Material theme and reusable components.
-- **Rule:** apps never import from other apps. Anything two apps need moves to `shared/` or `core/`. This keeps each app liftable into a microfrontend later without a rewrite.
-- **Auth in the browser:** `core/` holds the access token, and one interceptor sends it to every API and handles refresh.
+- **Shell** (`web/src/shell`): login, the launcher page, the top bar, and router setup.
+- **Apps** (`web/src/apps/<app>`): one folder per app with its own routes, pages and components.
+- **Core and shared** (`web/src/core`, `web/src/shared`): the query client, auth provider, error boundary, MUI theme and reusable components.
+- **Packages** (`packages/models`, `packages/api-client`, `packages/hooks`): DTO types and Zod schemas, typed API calls with `ProblemDetails` mapping and token refresh, and data hooks. No DOM or MUI code, so a future Expo app reuses them as they are.
+- **Rule:** apps never import from other apps. Anything two apps need moves to `web/src/shared`, `web/src/core` or `packages/`. An ESLint rule enforces it.
 - **Hosting:** a static build on one Netlify site, with a SPA fallback redirect so deep links work.
-- **Team:** the Vue developer maps to Angular templates and signals easily. AI-assisted work stays on track through `ai-context/` standards and `CODEOWNERS` review.
+- **Team:** one teammate already knows React. The pinned libraries in the standards keep AI-assisted work from mixing alternatives.
+
+### Why React (and what changed)
+
+The first plan was Angular, mainly to keep the existing Hymns code. That reason went away: Hymns is being rewritten, and its bulletin feature becomes its own app. What remained decisive is mobile: Angular and Vue reach phones only through Capacitor web views, while React leads to native apps with Expo that reuse the web app's non-screen code. The cost is that React leaves more choices to us, so the standards pin one library per job and set rules for keeping upgrades small (Dependabot, one major at a time, libraries wrapped in our own hooks).
 
 ### Microfrontends: not yet
 
-One Angular app with lazy-loaded apps for now. Angular has the most mature microfrontend tooling (`@angular-architects/native-federation`), but its costs outweigh the gains for a team of 3.
+One React app with lazy-loaded apps for now. Microfrontends (Module Federation) would let apps build and deploy separately, but the costs outweigh the gains for a team of 3.
 
 | Microfrontends would cost | Microfrontends would gain |
 | --- | --- |
-| Every app upgrades Angular in lockstep, about every 6 months, across separate builds | Each app deploys on its own schedule |
+| Shared libraries (React, router, MUI) must stay on matching versions across separate builds | Each app deploys on its own schedule |
 | Several dev servers, Netlify sites, and version and URL wiring | A broken build in one app doesn't block the others |
-| Auth service, interceptors and theme must be shared carefully, or login state breaks | Teams work without waiting on each other |
+| Auth state, query client and theme must be shared carefully, or login state breaks | Teams work without waiting on each other |
 
-- **Enforce boundaries now:** a lint rule fails the build if one app imports another. Options are ESLint `no-restricted-imports`, or the Nx module-boundary rule (a new package, to be approved first).
-- **Switch when:** an app needs its own deploy schedule, or the team grows enough that people block each other's releases. Each app folder then becomes a Native Federation remote without a rewrite.
-- **Not a reason to switch:** running apps on different Angular versions. Upgrade the app instead; Finance on 19 has only one component.
+- **Enforce boundaries now:** ESLint `no-restricted-imports` fails the build if one app imports another.
+- **Switch when:** an app needs its own deploy schedule, or the team grows enough that people block each other's releases. Each app folder then becomes a remote without a rewrite.
 
 ## Back end
 
@@ -92,7 +96,7 @@ A central identity API issues tokens, and every app API only checks them. That g
 
 ## Data and hosting
 
-Neon for data, Render for the APIs, Netlify for the Angular app, Cloudflare R2 for files.
+Neon for data, Render for the APIs, Netlify for the React app, Cloudflare R2 for files.
 
 | Part | Platform | Hub-specific notes |
 | --- | --- | --- |
@@ -122,13 +126,17 @@ ARBCApps2/
     specs/           shared library features
   web/
     specs/           shell and cross-app UI features
-    src/app/shell/       login, launcher, routing
-    src/app/apps/<app>/  one folder per app
-    src/app/core/        interceptors, guards, auth state
-    src/app/shared/      reusable components, theme
+    src/shell/       login, launcher, routing
+    src/apps/<app>/  one folder per app
+    src/core/        query client, auth provider, theme
+    src/shared/      reusable components
+  packages/          TypeScript shared by web and a future mobile app
+    models/          DTO types and Zod schemas
+    api-client/      typed API calls, ProblemDetails, tokens
+    hooks/           data hooks and auth state (no DOM code)
   specs/             hub-wide features that span several areas
   .github/workflows/ CI + migrate workflows per API, filtered by path
-  ai-context/        coding, Angular and hosting standards
+  ai-context/        coding, React and hosting standards
   documentation/     this file and other reference docs
 ```
 
@@ -144,7 +152,7 @@ Every piece still deploys on its own. Each service watches a folder on `main` in
 
 | Deployable | Triggered by | How |
 | --- | --- | --- |
-| UI (Netlify) | Changes in `web/` | Base directory `web/` and an ignore-build check that skips builds when `web/` didn't change |
+| UI (Netlify) | Changes in `web/` or `packages/` | Base directory `web/` and an ignore-build check that skips builds when neither changed |
 | Each app API (Render) | Changes in `apps/<app>/` or `shared/` | Render root directory and build filters, or auto-deploy off plus a deploy hook called from CI |
 | Identity API (Render) | Changes in `identity/` or `shared/` | Same as app APIs |
 | DB migrations, per app | A pushed tag, e.g. `conference-migrate-v12` | One GitHub Actions workflow per app: apply the idempotent script, then trigger that API's deploy |
@@ -163,7 +171,7 @@ Conference Ask Us moves first, because it is the most complete .NET app and its 
 3. Move repeated code (`Result`, audit, validation behavior) into `shared/`.
 4. Pull its auth (users, refresh tokens, reset codes) out into `identity/`, and make Conference validate tokens instead of issuing them.
 5. Scaffold `web/` with the shell, login and launcher, then the Conference pages.
-6. Port the other apps one at a time from their branches (Hymns, Finance and the rest), each as its own folder.
+6. Bring in the other apps one at a time, each as its own folder. Hymns is rewritten in React, and its bulletin feature becomes a separate Bulletin app. Finance (one Angular component today) is rebuilt in React.
 7. Keep the old ARBCApps repo read-only until every app runs from the hub.
 
 The Conference database tables are already in Neon. Moving users to identity means a data migration, which needs its own plan before step 4.
@@ -173,8 +181,8 @@ The Conference database tables are already in Neon. Moving users to identity mea
 The first new app is a sermon library that members listen to on their phones. It starts mobile-first and joins the hub once it proves itself.
 
 - **Must-haves:** stream long sermons, keep playing with the screen locked, lock-screen controls with title and artwork, and offline downloads.
-- **Proposed stack:** Angular + Capacitor with a native audio plugin. The same Angular code later becomes `apps/sermons` in the hub, with the same identity login and a .NET Sermons API.
-- **Fallback:** React Native with Expo, whose own `expo-audio` covers background playback and lock-screen controls. The cost is a second front-end stack and an Angular rebuild for the hub's web version.
+- **Proposed stack:** an Expo (React Native) app that reuses `packages/` (models, API client, hooks) from the web app, with Expo's own `expo-audio` for background playback and lock-screen controls. Its web version later becomes `apps/sermons` in the React hub, with the same identity login and a .NET Sermons API.
+- **Fallback:** wrap the React web version in Capacitor with a native audio plugin, if Expo struggles.
 - **Audio storage:** Cloudflare R2 with its CDN in front, not Neon and not served through Render. The API stores only sermon details and file URLs.
 
 Decide with a 1–2 day spike before writing real features:
@@ -184,16 +192,15 @@ Decide with a 1–2 day spike before writing real features:
 - [ ] Download a sermon and play it in airplane mode
 - [ ] Note any plugin bugs or missing features found along the way
 
-Passes → Capacitor. Struggles on any of the first three → switch to Expo before building more.
+Passes → build on Expo. Struggles on any of the first three → try the Capacitor fallback before building more.
 
-Considered, not chosen: Flutter. It shares no code with the Angular hub, its web output renders to a canvas, and Dart would be new to the whole team.
+Considered, not chosen: Flutter. It shares no code with the React hub, its web output renders to a canvas, and Dart would be new to the whole team.
 
 ## Open questions
 
 - [ ] Which apps join the hub after Conference Ask Us?
-- [ ] Do any apps share data beyond users (for example, Hymns used in a Conference program)?
+- [ ] Do any other apps share data beyond users?
 - [ ] Are users the same people across apps, or separate groups such as church members, conference guests and finance staff?
 - [ ] Which apps need guests without accounts, beyond Conference's question form?
 - [ ] One API per app from day one, or several small apps in one API process to save Render cold starts?
-- [ ] Move Hymns as is, or refactor it onto the hub shell and shared auth during the move?
-- [ ] Finance is on Angular 19 with 1 component: upgrade it to 22 or restart it in the hub?
+- [ ] Bulletin lists hymns for a service: should it call the Hymns API and store hymn IDs, or keep its own copy of each hymn's title and number when a bulletin is made?
