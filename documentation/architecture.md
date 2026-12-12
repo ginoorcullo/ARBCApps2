@@ -203,4 +203,5 @@ Considered, not chosen: Flutter. It shares no code with the React hub, its web o
 - [ ] Are users the same people across apps, or separate groups such as church members, conference guests and finance staff?
 - [ ] Which apps need guests without accounts, beyond Conference's question form?
 - [ ] One API per app from day one, or several small apps in one API process to save Render cold starts?
+- [ ] Generate `packages/models` and a typed API client from each .NET API's OpenAPI description (openapi-typescript + openapi-fetch) instead of writing them by hand? A C# DTO change would then surface as a TypeScript error. Evaluate when the Conference pages are built; both are new packages and need approval.
 - [ ] Bulletin lists hymns for a service: should it call the Hymns API and store hymn IDs, or keep its own copy of each hymn's title and number when a bulletin is made?

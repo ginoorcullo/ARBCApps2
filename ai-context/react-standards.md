@@ -64,6 +64,7 @@ packages/
 - API base URLs come from Vite environment variables (`import.meta.env.VITE_*`), never hard-coded. `.env.*` files with real values are never committed.
 - Request and response types come from `packages/models` and mirror the API DTOs. Never use `any`.
 - `ProblemDetails` errors are mapped once, in `packages/api-client`, into a typed error that screens can show. The auth token is attached and refreshed in one place there too.
+- HTTP calls use the built-in `fetch` through one small wrapper in `packages/api-client`; no HTTP client library. Timeouts use `AbortSignal.timeout()`. An upload that needs a progress bar uses `XMLHttpRequest` inside one `api-client` function, since `fetch` cannot report upload progress.
 
 ## Forms
 
