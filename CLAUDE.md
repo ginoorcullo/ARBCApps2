@@ -13,7 +13,7 @@ ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launch
 ## Architecture
 
 - **Identity API** (`identity/`) signs JWT access tokens with a private key (RS256) and issues rotating refresh tokens. Roles are per app (a user can be Host in Conference and Admin in Hymns).
-- **App APIs** (`apps/<app>/`) only validate tokens with the public key. Each follows Clean Architecture: `<App>.Domain`, `<App>.Application`, `<App>.Infrastructure`, `<App>.Api`, plus NUnit test projects.
+- **App APIs** (`apps/<app>/`) only validate tokens with the public key. Each follows Clean Architecture: `<App>.Domain`, `<App>.Application`, `<App>.Infrastructure`, `<App>.Api`, plus two NUnit test projects: `<App>.UnitTests` (no Docker) and `<App>.IntegrationTests` (Testcontainers).
 - **Shared libraries** (`shared/`) hold code repeated across APIs: `Result`/`Error`, JWT validation setup, the audit interceptor, the validation behavior, startup checks.
 - **Hosting model (not decided yet):** one Render service per app API, or a modular monolith where one host loads every app's controllers and DbContext (fewer cold starts). Identity stays a separate service either way. Keep apps independent so either works.
 - **Web** (`web/`) is one React app built with Vite. Each app is a lazy-loaded route. No microfrontends for now; see `ai-context/react-standards.md`.
