@@ -23,7 +23,7 @@ Decided so far:
 ## Architecture
 
 ```
-            React web app · Netlify
+            React web app · Cloudflare
    ┌───────────────┬──────────────────┬────────────────────────┐
    │ Shell: login  │ Conference pages │ Other app pages (lazy) │
    │ + launcher    │                  │                        │
@@ -63,12 +63,16 @@ One React app built with Vite, following `ai-context/react-standards.md`: React 
 - **Core and shared** (`web/src/core`, `web/src/shared`): the query client, auth provider, error boundary, MUI theme and reusable components.
 - **Packages** (`packages/models`, `packages/api-client`, `packages/hooks`): DTO types and Zod schemas, typed API calls with `ProblemDetails` mapping and token refresh, and data hooks. No DOM or MUI code, so a future Expo app reuses them as they are.
 - **Rule:** apps never import from other apps. Anything two apps need moves to `web/src/shared`, `web/src/core` or `packages/`. An ESLint rule enforces it.
-- **Hosting:** a static build on one Netlify site, with a SPA fallback redirect so deep links work.
+- **Hosting:** a static build served by Cloudflare (Workers static assets) in single-page-application mode, so deep links work.
 - **Team:** one teammate already knows React. The pinned libraries in the standards keep AI-assisted work from mixing alternatives.
 
 ### Why React (and what changed)
 
 The first plan was Angular, mainly to keep the existing Hymns code. That reason went away: Hymns is being rewritten, and its bulletin feature becomes its own app. What remained decisive is mobile: Angular and Vue reach phones only through Capacitor web views, while React leads to native apps with Expo that reuse the web app's non-screen code. The cost is that React leaves more choices to us, so the standards pin one library per job and set rules for keeping upgrades small (Dependabot, one major at a time, libraries wrapped in our own hooks).
+
+### Why Cloudflare for the web app
+
+Netlify's free plan moved to monthly credits: 300 a month, with 15 per production deploy, so roughly 20 production deploys before bandwidth and requests. When credits run out, every site on the team is paused. With three people merging to `main` often, that ceiling is real. Cloudflare serves static assets free and without a request limit, and it already holds our files in R2. The trade-off is a little setup: a Wrangler config in `web/`, build variables, and preview URLs per PR. The APIs stay on Render, because Cloudflare's own compute (Workers) runs JavaScript, not .NET.
 
 ### Microfrontends: not yet
 
@@ -77,7 +81,7 @@ One React app with lazy-loaded apps for now. Microfrontends (Module Federation) 
 | Microfrontends would cost | Microfrontends would gain |
 | --- | --- |
 | Shared libraries (React, router, MUI) must stay on matching versions across separate builds | Each app deploys on its own schedule |
-| Several dev servers, Netlify sites, and version and URL wiring | A broken build in one app doesn't block the others |
+| Several dev servers, hosted sites, and version and URL wiring | A broken build in one app doesn't block the others |
 | Auth state, query client and theme must be shared carefully, or login state breaks | Teams work without waiting on each other |
 
 - **Enforce boundaries now:** ESLint `no-restricted-imports` fails the build if one app imports another.
@@ -96,14 +100,14 @@ A central identity API issues tokens, and every app API only checks them. That g
 
 ## Data and hosting
 
-Neon for data, Render for the APIs, Netlify for the React app, Cloudflare R2 for files.
+Neon for data, Render for the APIs, Cloudflare for the React app and for files (R2).
 
 | Part | Platform | Hub-specific notes |
 | --- | --- | --- |
 | Database | Neon (PostgreSQL) | One project; a database or schema set per app, plus one for identity. Apps never read each other's tables. |
 | Identity API | Render (Docker) | Its own service; every login depends on it. |
 | App APIs | Render (Docker) | One service per app, or one shared host (open question). On the free tier each service sleeps and cold-starts on its own. |
-| Web app | Netlify | One static site; CORS on every API allows only its origin. |
+| Web app | Cloudflare (Workers static assets) | One static site, in the same Cloudflare account as R2. Static requests are free and unlimited. CORS on every API allows only its origins. |
 | Files and audio | Cloudflare R2 + CDN | Uploads, images and sermon audio. APIs store only file details and URLs; files never pass through Render. Already in use for one app. |
 
 Existing rules still apply: migrations run from CI before deploys, never at startup; connection strings and keys stay in user-secrets and environment variables; `/health` on every API.
@@ -152,15 +156,15 @@ Every piece still deploys on its own. Each service watches a folder on `main` in
 
 | Deployable | Triggered by | How |
 | --- | --- | --- |
-| UI (Netlify) | Changes in `web/` or `packages/` | Base directory `web/` and an ignore-build check that skips builds when neither changed |
+| UI (Cloudflare) | Changes in `web/` or `packages/` | Workers Builds with root directory `web/` and build watch paths `web/`, `packages/` |
 | Each app API (Render) | Changes in `apps/<app>/` or `shared/` | Render root directory and build filters, or auto-deploy off plus a deploy hook called from CI |
 | Identity API (Render) | Changes in `identity/` or `shared/` | Same as app APIs |
 | DB migrations, per app | A pushed tag, e.g. `conference-migrate-v12` | One GitHub Actions workflow per app: apply the idempotent script, then trigger that API's deploy |
 
-- A UI-only change redeploys only Netlify; a Conference backend change redeploys only the Conference API.
+- A UI-only change redeploys only the web app; a Conference backend change redeploys only the Conference API.
 - A change under `shared/` rebuilds every API that uses it.
 - Migrations keep the old order: the tag applies the migration first, then deploys the API, so the API never runs ahead of its schema.
-- **Optional staging:** merges to `main` deploy to staging services on a Neon branch, and a release tag per app (e.g. `conference-v1.4`) promotes to production. This costs extra services, so start with production plus Netlify PR previews.
+- **Optional staging:** merges to `main` deploy to staging services on a Neon branch, and a release tag per app (e.g. `conference-v1.4`) promotes to production. This costs extra services, so start with production plus Cloudflare preview URLs for PRs.
 
 ## Migration from ARBCApps
 

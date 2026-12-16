@@ -7,13 +7,13 @@ Applies to how the database, APIs, web app and files are hosted and deployed.
 | Database | Neon | Serverless PostgreSQL, one project for the hub |
 | Identity API | Render | ASP.NET Core web service (Docker) |
 | App APIs | Render | ASP.NET Core web services (Docker); one per app, or one shared host (not decided yet) |
-| Web app | Netlify | React static build from Vite (`web/`) |
+| Web app | Cloudflare | React static build from Vite (`web/`), served as Workers static assets |
 | Files and audio | Cloudflare R2 | Object storage behind Cloudflare's CDN |
 
 ## Secrets (public repository)
 
 - This repository is public. Connection strings, signing keys, deploy hooks, R2 keys and passwords are **never** committed, not even in examples or tests.
-- Locally: `dotnet user-secrets`. On Render and Netlify: environment variables (`__` for nested keys). In GitHub Actions: repository or environment secrets.
+- Locally: `dotnet user-secrets`. On Render: environment variables (`__` for nested keys). On Cloudflare: build variables for the web app. In GitHub Actions: repository or environment secrets.
 - Use obvious placeholders in docs (`<Neon pooled string>`), never real values.
 
 ## Database (Neon)
@@ -32,7 +32,7 @@ Each deployable watches its own folder on `main`; nothing deploys from other bra
 
 | Deployable | Triggered by | How |
 |------------|--------------|-----|
-| Web app (Netlify) | Changes in `web/` or `packages/` | Base directory `web/`, ignore-build check when neither changed |
+| Web app (Cloudflare) | Changes in `web/` or `packages/` | Workers Builds connected to the repo, root directory `web/`, build watch paths limited to `web/` and `packages/` |
 | Identity API (Render) | Changes in `identity/` or `shared/` | Auto-deploy off; deploy hook called from CI |
 | App API (Render) | Changes in `apps/<app>/` or `shared/` | Auto-deploy off; deploy hook called from CI |
 | Migrations, per app | A tag such as `conference-migrate-*` or `identity-migrate-*` | One workflow per app: apply the idempotent script to Neon's direct connection, then trigger that API's deploy |
@@ -48,14 +48,17 @@ Each deployable watches its own folder on `main`; nothing deploys from other bra
 - Enable `UseForwardedHeaders`, since Render terminates TLS at its proxy.
 - Expose `/health` on every API and configure it as Render's health check path.
 - All configuration comes from environment variables. No environment-specific values in `appsettings.json`.
-- Configure **CORS** with an explicit allow-list of the Netlify origin(s) (and later any mobile app origins), read from configuration. Never `AllowAnyOrigin` in production.
+- Configure **CORS** with an explicit allow-list of the web app's origins (production domain, and preview URLs where previews call that API) and later any mobile app origins, read from configuration. Never `AllowAnyOrigin` in production.
 - The free tier spins down when idle. Don't rely on in-memory state or background timers surviving between requests.
 - Keep everything as Docker images with config in environment variables, so moving to another host (for example a VPS) only changes where the images run.
 
-## Web app (Netlify)
+## Web app (Cloudflare)
 
-- Netlify hosts static files only; the app calls the APIs over HTTPS using configurable base URLs (Vite `VITE_*` environment variables set in Netlify).
-- Add a SPA fallback redirect (`/* /index.html 200`) so deep links work.
+- Served as **Workers static assets**: static files only, no server code. Requests to static assets are free and unlimited, unlike Netlify's credit-based free plan, which caps production deploys.
+- A Wrangler config in `web/` (`web/wrangler.jsonc`) describes the build output and serves assets in **single-page-application** mode, so deep links fall back to `index.html`.
+- The app calls the APIs over HTTPS using configurable base URLs: Vite `VITE_*` variables, set as **build variables** in Workers Builds (Vite bakes them in at build time; they are not secrets).
+- **Previews:** builds of non-production branches create a Preview URL for each PR. Previews call the production APIs unless their build variables point to a staging API; decide per feature, and add preview origins to an API's CORS allow-list only if previews must call it.
+- Keep the app a plain static build. Adding Worker code (server logic on Cloudflare) needs approval, since the back end is .NET on Render.
 
 ## Files and audio (Cloudflare R2)
 
