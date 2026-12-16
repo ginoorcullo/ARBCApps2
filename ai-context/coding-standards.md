@@ -60,5 +60,10 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
 
 ## Tests
 
-- NUnit 4, one test project per layer that has logic (`<App>.DomainTests`, `<App>.ApplicationTests`, `<App>.InfrastructureTests`, `<App>.ApiTests`).
+- NUnit 4, **two test projects per API** (each app, and identity), in its `tests/` folder:
+  - `<App>.UnitTests`: domain and application tests, in `Domain/` and `Application/` folders. Fast, no Docker. References only `<App>.Domain` and `<App>.Application`.
+  - `<App>.IntegrationTests`: database and API tests, in `Database/` and `Api/` folders. Needs Docker (Testcontainers PostgreSQL). References `<App>.Api`.
+- Group tests by **whether they need Docker**, not by layer: run `<App>.UnitTests` alone for quick feedback, and both projects before a PR.
+- Keep each `[SetUpFixture]` that starts a container in its own namespace (`…IntegrationTests.Database`, `…IntegrationTests.Api.Endpoints`), since NUnit scopes it to that namespace.
+- Shared libraries in `shared/` follow the same split, with test projects only where they have logic.
 - Database tests run against a Testcontainers PostgreSQL, never against Neon.

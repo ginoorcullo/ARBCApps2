@@ -9,6 +9,8 @@ apps/<app>/
   <App>.Infrastructure/
   <App>.Api/
   tests/
+    <App>.UnitTests/         domain and application tests, no Docker
+    <App>.IntegrationTests/  database and API tests, needs Docker
 ```
 
 Rules:
