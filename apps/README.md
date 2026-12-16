@@ -8,6 +8,7 @@ apps/<app>/
   <App>.Application/
   <App>.Infrastructure/
   <App>.Api/
+  <app>.slnf               solution filter: this app + the shared projects it uses
   tests/
     <App>.UnitTests/         domain and application tests, no Docker
     <App>.IntegrationTests/  database and API tests, needs Docker
