@@ -362,11 +362,10 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 # --- ARBCApps2 additions ---
-# Angular / web
-web/.angular/
+# Web (Vite) and packages
 web/dist/
 web/coverage/
-.angular/
+packages/*/dist/
 
 # Local secrets and environment files (never commit; this repo is public)
 .env

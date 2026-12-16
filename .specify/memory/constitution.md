@@ -6,11 +6,12 @@
 
 Each app is a self-contained unit inside the hub.
 
-- An app MUST NOT reference another app's .NET projects or Angular folders.
+- An app MUST NOT reference another app's .NET projects or web folders.
 - An app MUST own its PostgreSQL schemas and migrations, and MUST NOT read or write another
   app's tables. Cross-app needs go through an API.
-- Code needed by two or more apps MUST move to `shared/` (.NET) or `web/src/app/core` /
-  `web/src/app/shared` (Angular). Shared code MUST NOT contain app-specific business rules.
+- Code needed by two or more apps MUST move to `shared/` (.NET), or to `packages/`,
+  `web/src/core` or `web/src/shared` (TypeScript). Shared code MUST NOT contain app-specific
+  business rules.
 - A change for one app MUST stay inside that app's folder unless it deliberately moves code
   into shared code.
 
@@ -42,7 +43,7 @@ Expected failures are values, not exceptions.
 - Every command and query with input MUST have a FluentValidation validator, run before the
   handler by the shared `ValidationBehavior`.
 - Only the Api layer maps failures to HTTP responses, as `ProblemDetails`. The web app maps
-  `ProblemDetails` in one HTTP interceptor.
+  `ProblemDetails` in one place, the shared API client in `packages/api-client`.
 
 Rationale: callers see every expected failure in the type system, and clients get one
 consistent error format from every app.
@@ -54,8 +55,8 @@ Behavior is proven by automated tests before it merges.
 - Every handler, validator and domain rule MUST have unit tests (NUnit 4). Every API endpoint
   added or changed MUST have an API test.
 - Database tests MUST run against a Testcontainers PostgreSQL, never against Neon.
-- Every Angular service and non-trivial component MUST have a Vitest spec next to it, with
-  HTTP mocked through `provideHttpClientTesting()`.
+- Every hook, API-client function and non-trivial component MUST have a Vitest test next to
+  it (React Testing Library for components), with HTTP mocked at the API-client boundary.
 - CI MUST pass for every PR before merge.
 
 Rationale: with a small team and AI-assisted code, tests are the main guard against
@@ -92,15 +93,19 @@ Rationale: every moving part costs a three-person team time to learn, run and up
 
 - **Back end:** .NET 10, ASP.NET Core controllers, MediatR, FluentValidation, EF Core with
   Npgsql. `Nullable` and `ImplicitUsings` enabled in every project.
-- **Front end:** Angular 22, standalone components, signals, OnPush, Angular Material, strict
-  TypeScript. Apps are lazy-loaded routes in one Angular app. Layouts are mobile-first.
+- **Front end:** React with strict TypeScript, built with Vite, using the libraries pinned in
+  `ai-context/react-standards.md` (React Router, TanStack Query, React Hook Form + Zod, MUI).
+  Apps are lazy-loaded routes in one React app. Layouts are mobile-first.
+- **Shared TypeScript:** API clients, DTO types and schemas, and data hooks live in `packages/`
+  and MUST NOT depend on the DOM, MUI or browser-only APIs, so a future Expo (React Native)
+  mobile app can reuse them.
 - **Data:** Neon PostgreSQL. Migrations are committed, backward compatible, and MUST NOT run
   at API startup; they are applied by CI as idempotent scripts, triggered per app by tag.
 - **Hosting:** APIs ship as Docker images on Render; the web app is a static build on Netlify;
   files and audio live in Cloudflare R2 behind its CDN, and APIs store only file details and
   URLs. Configuration comes from environment variables, so any host that runs Docker images
   can replace Render.
-- Detailed rules live in `ai-context/coding-standards.md`, `ai-context/angular-standards.md`
+- Detailed rules live in `ai-context/coding-standards.md`, `ai-context/react-standards.md`
   and `ai-context/hosting.md`.
 
 ## Development Workflow and Quality Gates
@@ -149,4 +154,4 @@ member or AI assistant can work on an app without relying on memory or chat hist
   and wording.
 - Compliance is reviewed in every PR review and in every plan's Constitution Check.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 1.2.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-12

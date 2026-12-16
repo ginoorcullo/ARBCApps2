@@ -32,5 +32,5 @@ How Claude should behave when working with me on this project.
 
 ## Following the project's standards
 
-- Follow `coding-standards.md` for C# and `angular-standards.md` for the front end.
+- Follow `coding-standards.md` for C# and `react-standards.md` for the front end.
 - If a standard seems wrong or conflicts with the task, point it out and ask rather than silently deviating.
