@@ -101,7 +101,7 @@ Rationale: every moving part costs a three-person team time to learn, run and up
   mobile app can reuse them.
 - **Data:** Neon PostgreSQL. Migrations are committed, backward compatible, and MUST NOT run
   at API startup; they are applied by CI as idempotent scripts, triggered per app by tag.
-- **Hosting:** APIs ship as Docker images on Render; the web app is a static build on Netlify;
+- **Hosting:** APIs ship as Docker images on Render; the web app is a static build served by Cloudflare (Workers static assets);
   files and audio live in Cloudflare R2 behind its CDN, and APIs store only file details and
   URLs. Configuration comes from environment variables, so any host that runs Docker images
   can replace Render.
@@ -154,4 +154,4 @@ member or AI assistant can work on an app without relying on memory or chat hist
   and wording.
 - Compliance is reviewed in every PR review and in every plan's Constitution Check.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-12
+**Version**: 1.3.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-16

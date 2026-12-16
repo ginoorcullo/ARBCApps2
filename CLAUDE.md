@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launches several apps, each with its own .NET 10 API and database schema. It replaces the old ARBCApps repo, where each app lived on its own long-lived branch.
 
-- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.2.0). No projects yet.
+- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.3.0). No projects yet.
 - **Next:** CI skeleton, then Conference Ask Us moves into `apps/conference/` and its auth is extracted into `identity/`.
 - **Planned apps:** Conference Ask Us, Hymns, Finance, and a new Sermons app (mobile-first pilot, likely an Expo app reusing `packages/`). Hymns is being rewritten, and its bulletin feature becomes a separate Bulletin app.
 
@@ -57,4 +57,4 @@ Before starting any task, read the following files to get the full context of th
 - @ai-context/ai-interaction.md — how Claude should behave: questions, scope, teaching, approvals
 - @ai-context/coding-standards.md — C# style, error handling, libraries, layer rules
 - @ai-context/react-standards.md — pinned libraries, hub structure, `packages/` rule, components, state, testing, upgrades (web/, packages/)
-- @ai-context/hosting.md — Neon, Render, Netlify, Cloudflare R2: secrets, migrations, deployments
+- @ai-context/hosting.md — Neon, Render, Cloudflare (web app and R2): secrets, migrations, deployments

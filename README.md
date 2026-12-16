@@ -4,7 +4,7 @@ One website with one login that launches several church apps. Each app keeps its
 
 | Part | Stack | Hosting |
 |------|-------|---------|
-| Web app (shell + every app's pages) | React, Vite, MUI | Netlify |
+| Web app (shell + every app's pages) | React, Vite, MUI | Cloudflare (Workers static assets) |
 | Identity API (login, tokens, users, roles per app) | .NET 10 | Render (Docker) |
 | App APIs (Clean Architecture + CQRS) | .NET 10 | Render (Docker) |
 | Database | PostgreSQL | Neon |
@@ -35,5 +35,5 @@ Skeleton only. The migration from the old ARBCApps repo happens app by app; Conf
 ## Working in this repo
 
 - `main` is the only long-lived branch. Work on a short-lived branch and open a PR; PRs are reviewed before they merge.
-- **This repository is public.** Never commit connection strings, signing keys, passwords or `.env` files. Use `dotnet user-secrets` locally and environment variables on Render and Netlify.
+- **This repository is public.** Never commit connection strings, signing keys, passwords or `.env` files. Use `dotnet user-secrets` locally and environment variables on Render and Cloudflare.
 - Read `documentation/architecture.md` for the overall design, and `CLAUDE.md` plus the files in `ai-context/` before starting work.
