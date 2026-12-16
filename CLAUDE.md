@@ -24,7 +24,7 @@ ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launch
 ### Boundary rules
 
 - An app never references another app's projects (.NET) or folders (web). Shared code goes to `shared/` (.NET), or to `packages/`, `web/src/core` and `web/src/shared` (TypeScript).
-- New .NET projects must be added to `ARBCApps2.sln` under the matching solution folder.
+- New .NET projects must be added to `ARBCApps2.sln` under the matching solution folder, and to their app's solution filter (`apps/<app>/<app>.slnf`, `identity/identity.slnf`).
 
 ## Branches and deployments
 

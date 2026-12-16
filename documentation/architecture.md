@@ -110,6 +110,8 @@ Neon for data, Render for the APIs, Cloudflare for the React app and for files (
 | Web app | Cloudflare (Workers static assets) | One static site, in the same Cloudflare account as R2. Static requests are free and unlimited. CORS on every API allows only its origins. |
 | Files and audio | Cloudflare R2 + CDN | Uploads, images and sermon audio. APIs store only file details and URLs; files never pass through Render. Already in use for one app. |
 
+**Custom domain (planned):** register one domain through Cloudflare Registrar (at-cost renewals, no markup, free WHOIS privacy, DNS already on Cloudflare) and give each part a subdomain: e.g. `apps.<domain>` for the web app on Cloudflare, `api.<domain>` (or one per app) for the .NET APIs on Render, and `media.<domain>` for R2 audio and files. CORS allow-lists then only list our own origins. Check that the chosen extension is supported by Cloudflare Registrar (some country domains aren't); avoid registrars whose cheap first year renews at roughly double.
+
 Existing rules still apply: migrations run from CI before deploys, never at startup; connection strings and keys stay in user-secrets and environment variables; `/health` on every API.
 
 Cost check: several free Render services mean several cold starts. One option is to host small apps together in a single API process to start with, then split them later.

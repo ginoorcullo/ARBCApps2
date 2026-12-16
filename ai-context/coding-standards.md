@@ -36,6 +36,7 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
   - `<App>.Application`: use cases; depends on Domain only.
   - `<App>.Infrastructure`: persistence and external services; depends on Application and Domain.
   - `<App>.Api`: controllers and composition root.
+- **Solution filters:** each API folder has a solution filter that loads only its own projects plus the `shared/` projects it uses: `apps/<app>/<app>.slnf` and `identity/identity.slnf`, pointing at `../../ARBCApps2.sln` (or `../ARBCApps2.sln`). Open the filter in the IDE to work on one app, and use it for per-app builds and tests (`dotnet test apps/conference/conference.slnf`). Add a new project to its app's filter when adding it to the solution.
 - **App boundaries:** an app never references another app's projects. Code needed by two apps moves to a `shared/` library. Shared libraries contain no app-specific business rules.
 - Each app has its own `DbContext`, its own PostgreSQL schemas and its own migrations. It never queries another app's tables; cross-app needs go through an API.
 - **Commands** change state and return a `Result` (or `Result<T>` with an id/DTO). **Queries** read state and never modify it. Keep them in separate types and handlers.
