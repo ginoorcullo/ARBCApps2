@@ -30,7 +30,7 @@ Apps never reference each other, in .NET or on the web. Anything two apps need g
 
 ## Status
 
-Skeleton only. The migration from the old ARBCApps repo happens app by app; Conference Ask Us moves first and its auth becomes `identity/`.
+The migration from the old ARBCApps repo happens app by app. The Conference Ask Us back end is here ([apps/conference](apps/conference/README.md)); shared libraries come next, then its auth becomes `identity/`.
 
 ## Working in this repo
 

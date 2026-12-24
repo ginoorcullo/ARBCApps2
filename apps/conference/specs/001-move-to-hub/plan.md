@@ -6,7 +6,7 @@
 
 ## Summary
 
-Bring the Conference Ask Us back end (four projects, nine migrations, about 900 tests) from the
+Bring the Conference Ask Us back end (four projects, nine migrations, 1,045 tests) from the
 old repository's `conf-askusdotnet2026` branch (`00cd52c`) into `apps/conference/`. Rename it
 to the hub's `Conference.*` names, move its routes under `api/conference/`, and merge its four
 test projects into the hub's two. Add path-aware pull-request checks and a tag-triggered
@@ -42,7 +42,7 @@ Actions `ubuntu-latest`
 production bucket (FR-018). No production credentials anywhere in the hub. Identical migration
 history (FR-009). Public repository: no secrets in any file
 
-**Scale/Scope**: 393 C# files (tests included) and about 900 test cases moved; 31 endpoints and 2
+**Scale/Scope**: 393 C# files (tests included) and 1,045 test cases moved; 31 endpoints and 2
 hubs re-addressed; 2 workflows added; 1 Render service, 1 Neon branch and 1 R2 bucket created by
 the owner
 
@@ -143,7 +143,7 @@ Each phase leaves the branch building and its tests passing.
 2. **Tests**: merge into `UnitTests` and `IntegrationTests` with the folders and fixture
    namespaces from R4; no `[SetUpFixture]` at the `Conference.IntegrationTests` root; add the
    fixture-namespace guard test; compare the test count with the baseline (plus the one guard
-   test); all pass, and the `Infrastructure` tests pass with Docker stopped.
+   test); all pass, and the `Infrastructure` tests start no container (except `R2ObjectStorageTests`, research R4).
 3. **Addresses**: route prefix, hub paths, `appsettings.Development.json` origin, `.http` file,
    route and endpoint tests.
 4. **Docker**: Dockerfile paths, root `.dockerignore`; build and smoke-run locally.

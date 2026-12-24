@@ -24,7 +24,7 @@ dotnet ef migrations script --idempotent --project lib/ConferenceAskUs.Infrastru
   --startup-project api/ConferenceAskUs.Api --output $env:TEMP/old-migrate.sql
 ```
 
-Write down the test count (about 900 cases).
+Write down the test count (1,045 cases at `00cd52c`).
 
 ## 2. Build and test in the hub (FR-005 to FR-007, SC-001, SC-002)
 
@@ -40,8 +40,8 @@ Expected: no build errors, no new warnings compared with the old build, the **sa
 count** as step 1 plus one (the fixture-namespace guard test, research R4), every test passes,
 and nothing is `[Ignore]`d or `[Explicit]`.
 
-Fixture scope: stop Docker, then run
-`dotnet test apps/conference/tests/Conference.IntegrationTests --filter "FullyQualifiedName~Conference.IntegrationTests.Infrastructure"`.
+Fixture scope: stop Docker, then run (`R2ObjectStorageTests` is left out because it starts its own MinIO container)
+`dotnet test apps/conference/tests/Conference.IntegrationTests --filter "FullyQualifiedName~Conference.IntegrationTests.Infrastructure&FullyQualifiedName!~R2ObjectStorageTests"`.
 It passes, which proves no container fixture covers those tests. SC-002: time a
 fresh clone to a passing `UnitTests` run, following `apps/conference/README.md` only (target
 under 30 minutes).

@@ -11,7 +11,7 @@ apps/<app>/
   <app>.slnf               solution filter: this app + the shared projects it uses
   tests/
     <App>.UnitTests/         domain and application tests, no Docker
-    <App>.IntegrationTests/  database and API tests, needs Docker
+    <App>.IntegrationTests/  database, infrastructure and API tests, needs Docker
 ```
 
 Rules:
@@ -20,4 +20,4 @@ Rules:
 - Each app owns its PostgreSQL schemas and migrations, and never reads another app's tables.
 - Each app has its own migrate tag (`<app>-migrate-*`) and deploy.
 
-Planned: `conference/` (first), `hymns/`, `finance/`, `sermons/`.
+Here now: [`conference/`](conference/README.md). Planned: `hymns/`, `finance/`, `sermons/`.

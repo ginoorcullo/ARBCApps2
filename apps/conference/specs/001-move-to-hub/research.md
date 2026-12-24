@@ -65,11 +65,11 @@ All six projects are added to `ARBCApps2.sln` under an `apps/conference` solutio
 
 | Old project (cases) | New location |
 | --- | --- |
-| `DomainTests` (165) | `Conference.UnitTests/Domain/` |
+| `DomainTests` (180) | `Conference.UnitTests/Domain/` |
 | `ApplicationTests` (238) | `Conference.UnitTests/Application/` |
 | `InfrastructureTests/Database/` | `Conference.IntegrationTests/Database/` |
 | `InfrastructureTests` outside `Database/` (JWT issuer, password hasher, secret generator, options, DI, presentations, R2 storage) | `Conference.IntegrationTests/Infrastructure/` |
-| `ApiTests` (282) | `Conference.IntegrationTests/Api/` |
+| `ApiTests` (411) | `Conference.IntegrationTests/Api/` |
 
 The two container fixtures keep their own namespaces, as the standard requires:
 `Conference.IntegrationTests.Database` (`PostgresFixture`) and
@@ -95,8 +95,10 @@ sit in `Conference.IntegrationTests.Infrastructure`, outside both fixture namesp
   and fails if its namespace isn't `Conference.IntegrationTests.Database` or
   `Conference.IntegrationTests.Api.Endpoints`. Then the rule can't quietly break later.
 - Check: with Docker stopped,
-  `dotnet test … --filter "FullyQualifiedName~Conference.IntegrationTests.Infrastructure"` passes
+  `dotnet test … --filter "FullyQualifiedName~Conference.IntegrationTests.Infrastructure&FullyQualifiedName!~R2ObjectStorageTests"` passes
   (quickstart step 2).
+- One class there does need Docker (found during implementation, 2026-12-24): `R2ObjectStorageTests`
+  starts a MinIO container in its own `[OneTimeSetUp]`. That covers only that class, so the rule holds.
 
 **Gap in the standard, closed in the same PR**: `coding-standards.md` names only `Database/` and
 `Api/` folders for `IntegrationTests`. The Tests section changes in two places:
