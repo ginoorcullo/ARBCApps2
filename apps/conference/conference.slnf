@@ -1,0 +1,13 @@
+{
+  "solution": {
+    "path": "..\\..\\ARBCApps2.sln",
+    "projects": [
+      "apps\\conference\\Conference.Api\\Conference.Api.csproj",
+      "apps\\conference\\Conference.Application\\Conference.Application.csproj",
+      "apps\\conference\\Conference.Domain\\Conference.Domain.csproj",
+      "apps\\conference\\Conference.Infrastructure\\Conference.Infrastructure.csproj",
+      "apps\\conference\\tests\\Conference.IntegrationTests\\Conference.IntegrationTests.csproj",
+      "apps\\conference\\tests\\Conference.UnitTests\\Conference.UnitTests.csproj"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+# What the API image builds may see. The build context is the repo root, so without this file Docker would send
+# everything: .git, node_modules, specs, test projects, local secrets files.
+#
+# This is a WHITELIST: ignore everything, then let back in only what a Dockerfile copies. A new folder is excluded
+# until someone adds it here on purpose. If an API starts referencing another project (the shared/ libraries come in
+# migration step 3), add its folder below AND copy its .csproj in that Dockerfile's restore step.
+
+*
+
+!global.json
+!apps/conference/Conference.Domain/
+!apps/conference/Conference.Application/
+!apps/conference/Conference.Infrastructure/
+!apps/conference/Conference.Api/
+
+# Build output and per-user files never belong in an image, even inside the folders above.
+**/bin/
+**/obj/
+**/*.user
+apps/conference/Conference.Api/Dockerfile

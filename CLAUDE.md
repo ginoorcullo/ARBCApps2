@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launches several apps, each with its own .NET 10 API and database schema. It replaces the old ARBCApps repo, where each app lived on its own long-lived branch.
 
-- **Now:** repository skeleton, Spec Kit 1.2.6 and a ratified constitution (v1.3.0). No projects yet.
-- **Next:** CI skeleton, then Conference Ask Us moves into `apps/conference/` and its auth is extracted into `identity/`.
-- **Planned apps:** Conference Ask Us, Hymns, Finance, and a new Sermons app (mobile-first pilot, likely an Expo app reusing `packages/`). Hymns is being rewritten, and its bulletin feature becomes a separate Bulletin app.
+- **Now:** Conference Ask Us (back end) is in `apps/conference/`, with its CI and migrate workflows. The old service keeps serving users until cutover.
+- **Next:** shared libraries in `shared/` (migration step 3), then sign-in is extracted into `identity/` (step 4).
+- **Planned apps:** Hymns, Finance, and a new Sermons app (mobile-first pilot, likely an Expo app reusing `packages/`). Hymns is being rewritten, and its bulletin feature becomes a separate Bulletin app.
 
 ## Architecture
 

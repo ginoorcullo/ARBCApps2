@@ -63,8 +63,9 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
 
 - NUnit 4, **two test projects per API** (each app, and identity), in its `tests/` folder:
   - `<App>.UnitTests`: domain and application tests, in `Domain/` and `Application/` folders. Fast, no Docker. References only `<App>.Domain` and `<App>.Application`.
-  - `<App>.IntegrationTests`: database and API tests, in `Database/` and `Api/` folders. Needs Docker (Testcontainers PostgreSQL). References `<App>.Api`.
+  - `<App>.IntegrationTests`: database, infrastructure and API tests, in `Database/`, `Infrastructure/` and `Api/` folders. Needs Docker (Testcontainers PostgreSQL). References `<App>.Api`.
 - Group tests by **whether they need Docker**, not by layer: run `<App>.UnitTests` alone for quick feedback, and both projects before a PR.
 - Keep each `[SetUpFixture]` that starts a container in its own namespace (`…IntegrationTests.Database`, `…IntegrationTests.Api.Endpoints`), since NUnit scopes it to that namespace.
+- Infrastructure tests that need no Docker go in `<App>.IntegrationTests/Infrastructure/` (namespace `…IntegrationTests.Infrastructure`, with no container fixture), because `UnitTests` doesn't reference Infrastructure. No `[SetUpFixture]` sits at the `…IntegrationTests` root namespace, since it would cover these tests too. A test class there that does need a container starts it in its own `[OneTimeSetUp]`.
 - Shared libraries in `shared/` follow the same split, with test projects only where they have logic.
 - Database tests run against a Testcontainers PostgreSQL, never against Neon.
