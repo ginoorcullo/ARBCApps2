@@ -1,0 +1,285 @@
+# Conference CI: build and test every change that can affect Conference, check its container image, and produce the
+# migration script for review. This workflow never touches Neon: applying migrations is a separate workflow
+# (conference-migrate.yml, started by pushing a conference-migrate-* tag).
+# Contract: apps/conference/specs/001-move-to-hub/contracts/workflows.md
+#
+# Names in this file are depended on by settings outside it:
+#   - job names "Conference – detect changes", "Conference – build and test" and "Conference – API container" are
+#     required status checks in main's ruleset
+#   - artifact "migration-script" is what the owner reviews before tagging a commit for migration
+# Renaming any of these means updating the ruleset and the contract too.
+
+name: Conference CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Deliberately no paths filter: a required check of a workflow skipped by its paths stays pending and blocks the PR
+  # forever. A JOB skipped by `if:` counts as passed, so the changes job below decides instead. Also no
+  # workflow_dispatch, and no pull_request_target (it would expose secrets to fork PRs).
+
+# Least privilege: the token can only read the repo. No job asks for more, and no job uses a secret.
+permissions:
+  contents: read
+
+# PR runs share one group per PR number, so a new push cancels the older run of that PR.
+# Each push run gets its own group (run_id), so every merge gets a complete run and its own migration-script artifact.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_EF_VERSION: 10.0.4   # matches Microsoft.EntityFrameworkCore.Design in Conference.Api.csproj
+
+jobs:
+  changes:
+    name: "Conference – detect changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      conference: ${{ steps.diff.outputs.conference }}
+    steps:
+      # Full history, so the base commit is there to compare with.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Compare changed files
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"; head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"; head="$GITHUB_SHA"
+          fi
+
+          # A new branch or a force push has no usable base: run everything rather than guess.
+          if ! git cat-file -e "${base}^{commit}" 2> /dev/null; then
+            echo "No base commit to compare with; treating Conference as changed."
+            echo "conference=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A PR is compared from where it left main (three dots), so newer commits on main don't count as its changes.
+          range="${base}..${head}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then range="${base}...${head}"; fi
+
+          # --no-renames lists both sides of a move, so moving a file OUT of Conference counts too.
+          files=$(git diff --name-only --no-renames "$range")
+          echo "Changed files:"
+          echo "$files"
+
+          conference=false
+          while IFS= read -r file; do
+            case "$file" in
+              apps/conference/*|shared/*|global.json|.dockerignore|ARBCApps2.sln|.github/workflows/conference-*.yml|.github/scripts/*)
+                conference=true
+                break
+                ;;
+            esac
+          done <<< "$files"
+
+          echo "conference=${conference}" | tee -a "$GITHUB_OUTPUT"
+
+  build-and-test:
+    name: "Conference – build and test"
+    needs: changes
+    if: needs.changes.outputs.conference == 'true'
+    runs-on: ubuntu-latest   # Linux: Docker is available, so the Testcontainers tests can run
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-conference-${{ hashFiles('apps/conference/**/*.csproj', 'shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-conference-
+
+      - name: Restore
+        run: dotnet restore apps/conference/conference.slnf
+
+      - name: Build
+        run: dotnet build apps/conference/conference.slnf -c Release --no-restore
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "$DOTNET_EF_VERSION"
+
+      # Fails when an entity or configuration changed but nobody ran `dotnet ef migrations add`.
+      # Offline: with no ConnectionStrings:Migrations, DesignTimeDbContextFactory builds a context with no connection.
+      - name: Check for model changes without a migration
+        run: >
+          dotnet ef migrations has-pending-model-changes
+          --project apps/conference/Conference.Infrastructure
+          --startup-project apps/conference/Conference.Api
+          --configuration Release --no-build
+
+      - name: Unit tests
+        run: >
+          dotnet test apps/conference/tests/Conference.UnitTests -c Release --no-build
+          --logger "trx;LogFilePrefix=unit"
+          --results-directory TestResults
+
+      - name: Integration tests
+        env:
+          # PRs skip [Category("Slow")] tests for faster feedback; pushes to main run everything.
+          TEST_FILTER: ${{ github.event_name == 'pull_request' && '--filter TestCategory!=Slow' || '' }}
+        # $TEST_FILTER is unquoted on purpose: empty adds nothing, otherwise it splits into two arguments.
+        run: >
+          dotnet test apps/conference/tests/Conference.IntegrationTests -c Release --no-build
+          --logger "trx;LogFilePrefix=integration"
+          --results-directory TestResults
+          $TEST_FILTER
+
+      - name: Test summary
+        if: always()
+        shell: pwsh
+        run: ./.github/scripts/Write-TestSummary.ps1 -ResultsDirectory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn
+
+  # The image Render builds. Catches a broken Dockerfile here, before a conference-migrate-* tag has migrated the
+  # database for it. No secrets: the connection string is a placeholder that is never contacted, because neither
+  # startup nor /health opens a database connection. The image is pushed nowhere.
+  api-container:
+    name: "Conference – API container"
+    needs: changes
+    if: needs.changes.outputs.conference == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -f apps/conference/Conference.Api/Dockerfile -t conference-api:ci .
+
+      - name: Check the image doesn't run as root
+        run: |
+          user=$(docker image inspect --format '{{.Config.User}}' conference-api:ci)
+          if [ -z "$user" ] || [ "$user" = "root" ] || [ "$user" = "0" ]; then
+            echo "::error::The image runs as '${user:-root}'. It must run as a non-root user (USER \$APP_UID)."
+            exit 1
+          fi
+          echo "Runs as user $user."
+
+      # PORT=10000 is Render's default, so this also proves the app listens where Render expects it.
+      # PresentationStorage is required outside Development. These placeholders only let the API start: ServiceUrl
+      # points at a .invalid host, so the presentation loader never reaches Cloudflare and just retries in the
+      # background, which /health doesn't wait for.
+      - name: Start container
+        run: |
+          docker run -d --name conference-api -p 10000:10000 \
+            -e PORT=10000 \
+            -e "ConnectionStrings__Default=Host=localhost;Database=ci;Username=ci;Password=ci;SSL Mode=Require" \
+            -e "Auth__SigningKey=$(openssl rand -base64 32)" \
+            -e "Cors__AllowedOrigins__0=https://ci.invalid" \
+            -e "PresentationStorage__AccountId=ci" \
+            -e "PresentationStorage__Bucket=ci" \
+            -e "PresentationStorage__AccessKeyId=ci" \
+            -e "PresentationStorage__SecretAccessKey=ci" \
+            -e "PresentationStorage__ServiceUrl=https://storage.ci.invalid" \
+            conference-api:ci
+
+      - name: Wait for /health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:10000/health > /dev/null 2>&1; then
+              echo "Healthy after ${attempt} s."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::/health did not answer 200 within 60 s."
+          exit 1
+
+      # Swagger is Development-only; a 404 proves the image runs as Production.
+      - name: Check it runs as Production
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/swagger/index.html)
+          if [ "$status" != "404" ]; then
+            echo "::error::/swagger/index.html answered $status; expected 404 (Production)."
+            exit 1
+          fi
+
+      - name: Container log
+        if: failure()
+        run: docker logs conference-api || true
+
+  migration-script:
+    name: "Conference – migration script"
+    needs: [changes, build-and-test]
+    if: needs.changes.outputs.conference == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No secrets here: the script is generated offline from the committed migrations.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-conference-${{ hashFiles('apps/conference/**/*.csproj', 'shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-conference-
+
+      # Needed before dotnet ef: it reads project metadata from obj/project.assets.json before it builds anything,
+      # and a fresh runner has no obj/ folders (fails with NETSDK1004 "Assets file ... not found" otherwise).
+      - name: Restore
+        run: dotnet restore apps/conference/conference.slnf
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "$DOTNET_EF_VERSION"
+
+      # Idempotent: every migration block checks __EFMigrationsHistory first, so applying it again is a no-op.
+      - name: Generate idempotent migration script
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent \
+            --project apps/conference/Conference.Infrastructure \
+            --startup-project apps/conference/Conference.Api \
+            --output artifacts/migrate.sql
+
+      # For review only. To apply it, tag this commit conference-migrate-<something> once it is on main (see
+      # apps/conference/README.md); the migrate workflow regenerates the same script from the tagged commit.
+      - name: Upload migration script
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-script
+          path: artifacts/migrate.sql
+          retention-days: 30
+          if-no-files-found: error

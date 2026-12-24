@@ -1,0 +1,306 @@
+# Conference migrate and deploy: applies the committed EF Core migrations to Neon, deploys the API on Render, and
+# waits until that exact commit is live. How to release: apps/conference/README.md.
+# Contract: apps/conference/specs/001-move-to-hub/contracts/workflows.md
+#
+# A conference-migrate-* tag means "migrate, then deploy". The deploy runs only after the migration succeeded, so the
+# API never runs ahead of its schema. Render's auto-deploy is off, so this is the only way a new version gets there:
+# a code-only change needs a tag too, and its migration step applies nothing.
+#
+#   git tag conference-migrate-2026-12-20 <commit on main>
+#   git push origin conference-migrate-2026-12-20
+#
+# Review the migration-script artifact of that commit's CI run first. The tag must point to a commit on main, or the
+# run fails before touching Neon. Each tag is a permanent record of what was migrated and deployed.
+#
+# Settings come from the GitHub environment "conference-hub", which only accepts conference-migrate-* tags. All are
+# checked before anything touches Neon:
+#   NEON_DIRECT_DATABASE_URL  secret: the conference-hub branch's DIRECT connection, postgresql://...?sslmode=require
+#   RENDER_DEPLOY_HOOK_URL    secret: the Render service's deploy hook. Anyone holding it can start a deploy.
+#   API_URL                   variable: the service's https address, without a path
+
+name: Conference migrate and deploy
+
+on:
+  push:
+    tags: ['conference-migrate-*']
+
+permissions:
+  contents: read
+
+# One release at a time, never cancelled midway. If several tags queue up, GitHub keeps only the newest PENDING run
+# (an older pending one shows as cancelled), which is harmless: the newest has everything.
+concurrency:
+  group: conference-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_EF_VERSION: 10.0.4   # matches Microsoft.EntityFrameworkCore.Design in Conference.Api.csproj
+  MAIN_BRANCH: main
+
+jobs:
+  migrate-database:
+    name: "Conference – migrate database"
+    if: github.event.deleted != true   # deleting a tag must never run a migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: conference-hub
+    outputs:
+      commit: ${{ steps.check-tag.outputs.commit }}   # deploy-api deploys exactly this commit
+    steps:
+      # Full history, so the next step can prove the tagged commit is on main.
+      - name: Checkout tagged commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag points to a commit on main
+        id: check-tag
+        run: |
+          commit=$(git rev-parse "${GITHUB_REF}^{commit}")
+          tip=$(git rev-parse "origin/${MAIN_BRANCH}")
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          if ! git merge-base --is-ancestor "$commit" "$tip"; then
+            echo "::error::Tag ${GITHUB_REF_NAME} points to ${commit}, which is not on ${MAIN_BRANCH}. Nothing was applied."
+            exit 1
+          fi
+          if [ "$commit" != "$tip" ]; then
+            echo "::warning::Tag ${GITHUB_REF_NAME} points to ${commit}, not the latest ${MAIN_BRANCH} commit (${tip}). Migrations up to the tagged commit will be applied."
+          fi
+
+      # Early, so a missing setting fails within seconds and never leaves a migrated database behind an old API.
+      - name: Check settings
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          missing=""
+          if [ -z "${DATABASE_URL:-}" ]; then missing="${missing} NEON_DIRECT_DATABASE_URL"; fi
+          if [ -z "${RENDER_DEPLOY_HOOK_URL:-}" ]; then missing="${missing} RENDER_DEPLOY_HOOK_URL"; fi
+          if [ -z "${API_URL:-}" ]; then missing="${missing} API_URL(variable)"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Not set in the conference-hub environment:${missing}. Nothing was applied."
+            exit 1
+          fi
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-conference-${{ hashFiles('apps/conference/**/*.csproj', 'shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-conference-
+
+      # Needed before dotnet ef: a fresh runner has no obj/project.assets.json (NETSDK1004 otherwise).
+      - name: Restore
+        run: dotnet restore apps/conference/conference.slnf
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "$DOTNET_EF_VERSION"
+
+      # Same command as the CI workflow's migration-script job, on the same commit, so it's the script you reviewed.
+      - name: Generate idempotent migration script
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent \
+            --project apps/conference/Conference.Infrastructure \
+            --startup-project apps/conference/Conference.Api \
+            --output artifacts/migrate.sql
+
+      # A record of exactly what this run applies.
+      - name: Upload applied migration script
+        uses: actions/upload-artifact@v4
+        with:
+          name: applied-migration-script
+          path: artifacts/migrate.sql
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Ensure psql
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      # EF writes the script with a UTF-8 byte-order mark; psql doesn't strip it and fails on line 1.
+      # Runs after the upload, so the artifact keeps the original bytes.
+      - name: Strip UTF-8 BOM
+        run: sed -i '1s/^\xEF\xBB\xBF//' artifacts/migrate.sql
+
+      # Neon scales to zero, so the first connection after idle can be slow or fail.
+      - name: Wait for Neon
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          PGCONNECT_TIMEOUT: 30
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if psql "$DATABASE_URL" --no-psqlrc -q -c "select 1" > /dev/null; then
+              echo "Connected on attempt $attempt."
+              exit 0
+            fi
+            echo "Attempt $attempt failed; retrying in 10 s."
+            sleep 10
+          done
+          echo "::error::Could not connect to Neon. Nothing was applied."
+          exit 1
+
+      # ON_ERROR_STOP makes the first error fail the step. Each migration runs in its own transaction,
+      # so a failure rolls back only that migration and the next run picks up from there.
+      - name: Apply migrations
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+        run: psql "$DATABASE_URL" --no-psqlrc -v ON_ERROR_STOP=1 -f artifacts/migrate.sql
+
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            deploy="requested by the *deploy API* job"
+          else
+            deploy="**not requested** (this job failed)"
+          fi
+          {
+            echo "## Migration run"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tag | \`${GITHUB_REF_NAME}\` |"
+            echo "| Commit | \`${COMMIT:-unknown}\` |"
+            echo "| Pushed by | ${GITHUB_ACTOR} |"
+            echo "| API deploy | ${deploy} |"
+            echo ""
+            echo "### Migrations in the script"
+            echo ""
+            if [ -f artifacts/migrate.sql ]; then
+              grep -o "\"MigrationId\" = '[^']*'" artifacts/migrate.sql | sed "s/.*= '\(.*\)'/- \`\1\`/" | sort -u
+            else
+              echo "Script not generated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Starts the Render deploy of the tagged commit, only after the migrations above succeeded, then waits until the API
+  # answers with that commit. A separate job, so a failed deploy can be retried alone with "Re-run failed jobs".
+  # The hook only says Render ACCEPTED the deploy; the wait step is what proves the new version is serving.
+  deploy-api:
+    name: "Conference – deploy API"
+    needs: migrate-database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30   # up to 10 min of 202 retries, then up to 15 min waiting for the commit
+    environment: conference-hub
+    env:
+      COMMIT: ${{ needs.migrate-database.outputs.commit }}
+    steps:
+      - name: Request Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        # Never print the hook URL or turn on `set -x`: the key in it lets anyone deploy. GitHub masks the secret, but
+        # the script shouldn't rely on that alone.
+        run: |
+          summary() {
+            {
+              echo "## API deploy"
+              echo ""
+              echo "| | |"
+              echo "|---|---|"
+              echo "| Commit | \`${COMMIT}\` |"
+              echo "| Result | $1 |"
+              echo ""
+              echo "Check the build and health check on the Render service's **Deploys** page."
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          if [ -z "$COMMIT" ]; then
+            echo "::error::The migrate job gave no commit to deploy."
+            summary "Database migrated; API **not** deployed (no commit)."
+            exit 1
+          fi
+
+          # ref= makes Render deploy exactly the tagged commit, even if newer commits are on main.
+          # 202 means Render is already deploying and started nothing; that's common when two tags were pushed close
+          # together, so wait and try again: 21 tries, 30 s apart, about 10 minutes.
+          max_tries=21
+          for try in $(seq 1 $max_tries); do
+            # `|| status=000`: bash -e would otherwise end the step on a curl error before any message is written.
+            status=$(curl -sS --max-time 30 -X POST -o response.json -w '%{http_code}' "${HOOK}&ref=${COMMIT}") || status=000
+
+            case "$status" in
+              200)
+                deploy_id=$(jq -r '.deploy.id // .id // empty' response.json 2>/dev/null || true)
+                echo "Render accepted the deploy of ${COMMIT} (deploy ${deploy_id:-ID not returned})."
+                summary "Deploy requested; Render deploy \`${deploy_id:-ID not returned}\`. Waiting until it is live."
+                echo "REQUESTED=1" >> "$GITHUB_ENV"
+                exit 0
+                ;;
+              202)
+                if [ "$try" -lt "$max_tries" ]; then
+                  echo "Render is still deploying; trying again in 30 s (try ${try} of ${max_tries})."
+                  sleep 30
+                  continue
+                fi
+                echo "::error::Render was still deploying after 10 minutes; no deploy was started for ${COMMIT}. Re-run this job."
+                summary "Database migrated; API **not** deployed (Render stayed busy). Re-run this job."
+                exit 1
+                ;;
+              000)
+                echo "::error::Render could not be reached."
+                summary "Database migrated; API **not** deployed (Render could not be reached). Re-run this job."
+                exit 1
+                ;;
+              *)
+                echo "::error::Render deploy hook answered HTTP ${status}."
+                summary "Database migrated; API **not** deployed (HTTP ${status}). Check RENDER_DEPLOY_HOOK_URL."
+                exit 1
+                ;;
+            esac
+          done
+
+      # /health sends X-App-Commit (RENDER_GIT_COMMIT). Live = it shows this commit.
+      # Deadline-based, so slow cold-start answers never stretch the wait past about 15 minutes.
+      - name: Wait until the API is live
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          deadline=$(( $(date +%s) + 900 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            # A failed try must not reuse the headers of the one before it.
+            rm -f h.txt
+            # 90 s per try covers a cold start; a failed try just means "not yet".
+            curl -sS --max-time 90 -D h.txt -o /dev/null "${API_URL%/}/health" 2> /dev/null || true
+            seen=$(grep -i '^x-app-commit:' h.txt 2> /dev/null | head -n 1 | cut -d: -f2- | tr -d ' \r' || true)
+
+            if [ "$seen" = "$COMMIT" ]; then
+              echo "The API is live at ${COMMIT}."
+              echo "LIVE=1" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [ -n "$seen" ] && [ "${#seen}" -lt 40 ] && [ "${COMMIT#"$seen"}" != "$COMMIT" ]; then
+              echo "::error::X-App-Commit is a short id (${seen}); the wait compares full commit ids."
+              exit 1
+            fi
+            echo "The API reports ${seen:-nothing yet}; waiting for ${COMMIT:0:7} (checking again in 20 s)."
+            sleep 20
+          done
+          echo "::error::The API did not go live at ${COMMIT} within 15 minutes. Check Render's Deploys page."
+          exit 1
+
+      - name: Result
+        if: always()
+        run: |
+          if [ "${LIVE:-}" = "1" ]; then
+            state="live at \`${COMMIT}\`"
+          elif [ "${REQUESTED:-}" = "1" ]; then
+            state="deploy requested, not live"
+          else
+            state="not deployed"
+          fi
+          printf '\n**API:** %s\n' "$state" >> "$GITHUB_STEP_SUMMARY"
