@@ -73,27 +73,34 @@ Expected: "No changes have been made to the model", and **no diff** between the 
 1. Open the feature PR. `Conference – detect changes` reports `conference=true`; `build and
    test`, `API container` and `migration script` run and pass within 15 minutes; the
    `migration-script` artifact matches step 3.
-2. Open a throwaway PR that changes only a Markdown file outside `apps/conference/`. Only
-   `detect changes` runs; the other jobs show as skipped, and the PR is mergeable.
-3. Neither run shows any secret or database connection in its log.
+2. **After merge** (before that, `main` has no Conference workflow to run): the owner adds the
+   three required checks from [contracts/workflows.md](contracts/workflows.md) to `main`'s ruleset.
+3. Then open a throwaway PR from `main` that changes only a Markdown file outside
+   `apps/conference/`. Only `detect changes` runs; the other jobs show as skipped, and the PR is
+   mergeable. Close it without merging.
+4. Neither run shows any secret or hosted database connection in its log.
 
 ## 6. Hosted setup (owner, once)
 
 Follow [contracts/configuration.md](contracts/configuration.md):
 
-1. **Neon**: create branch `conference-hub` from production; reset the role's password **on the
+1. **Neon**: just before creating the branch, sign in to the old service with a team account
+   (`POST /api/auth/login`) and keep the refresh token, unused and outside the repo, for step 9.
+   Then create branch `conference-hub` from production; reset the role's password **on the
    branch**. Check that production refuses the branch credentials: `psql` with the branch's user
    and new password against the **production** host must fail to authenticate.
-2. **Neon**: blank guest personal data on the branch ([data-model.md](data-model.md)). Check
-   `SELECT count(*) FROM question."QuestionPool" WHERE "AskedBy" IS NOT NULL` returns 0 on the
-   branch, and that production still has its rows.
+2. **Neon**: run the clean-up statements on the branch ([data-model.md](data-model.md), FR-021).
+   On the branch, `SELECT count(*) FROM question."QuestionPool" WHERE "AskedBy" IS NOT NULL OR
+   "OtherDetails" ? 'Church'`, `SELECT count(*) FROM users."RefreshToken"` and `SELECT count(*) FROM
+   users."PasswordResetCode"` all return 0. Production still has its rows. Repeat this after every
+   "Reset from parent", with the Render service suspended until it is done.
 3. **R2**: create bucket `conference-hub` and an API token limited to it (Object Read & Write).
    Check the token can't list the production bucket.
 4. **Render**: new web service from the hub repo, Docker, Dockerfile
    `apps/conference/Conference.Api/Dockerfile`, context root, auto-deploy off, health check
    `/health`, the environment variables from the contract. Copy the deploy hook.
 5. **GitHub**: environment `conference-hub` with tag rule `conference-migrate-*`, its two
-   secrets and `API_URL`. Add the three required checks to `main`'s ruleset.
+   secrets and `API_URL`.
 
 ## 7. First migrate and deploy (FR-013, SC-003)
 
@@ -130,6 +137,9 @@ question. A `QuestionsChanged` message arrives.
 
 - A token from the **old** service, sent to the new service's `/api/conference/auth/me`, gets
   401. A new-service token sent to the old `/api/auth/me` also gets 401.
+- Refresh tokens too: send the refresh token saved in step 6.1 to the new
+  `/api/conference/auth/refresh-token`, before its session expires. It gets 401. A token issued
+  after the branch was created was never copied, so it would prove nothing.
 - `curl -si -X OPTIONS $API_URL/api/conference/questions -H "Origin: https://arbc-askus.netlify.app" -H "Access-Control-Request-Method: POST"`
   returns no `Access-Control-Allow-Origin` header.
 - The production bucket's object count and the production `__EFMigrationsHistory` count are the

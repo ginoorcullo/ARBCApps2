@@ -123,7 +123,10 @@ sit in `Conference.IntegrationTests.Infrastructure`, outside both fixture namesp
   the `/hubs` segment, so it still covers both.
 - `/health` stays at the root: it is the host's health check for Render, not a Conference
   resource.
-- Request bodies, response bodies, status codes and roles are unchanged.
+- Request bodies, response bodies, status codes and roles are unchanged, with one exception: the
+  validation message in `SaveQueueOrderCommandValidator` names `GET /api/questions/queue`, so it
+  changes to the new address. The Swagger description and doc comments that name addresses change
+  too.
 
 **Rationale**: the coding standard (`api/<app>/[controller]`), and FR-003. No existing client
 calls the new service, so nothing breaks. The route tests (`RoutingTests`,
@@ -133,11 +136,16 @@ calls the new service, so nothing breaks. The route tests (`RoutingTests`,
 
 **Decision**: Conference keeps issuing and checking its own HS256 tokens (unchanged code). The
 new service gets its **own signing key**, so its tokens and the old service's tokens are
-rejected by each other (FR-016). Issuer and audience keep their defaults.
+rejected by each other (FR-016). Issuer and audience keep their defaults. The copied rows of
+`users."RefreshToken"` and `users."PasswordResetCode"` are deleted on the branch (R8).
 
-**Rationale**: extracting sign-in is migration step 4. A different key is enough: an HS256
-token signed with another key fails signature validation. Recorded in Complexity Tracking,
-because the constitution reserves token issuing to `identity/` (RS256).
+**Rationale**: extracting sign-in is migration step 4. A different key isolates **access**
+tokens: an HS256 token signed with another key fails signature validation. It does not isolate
+**refresh** tokens or reset codes. Those are random values looked up by a plain SHA-256 hash
+(`Sha256SecretGenerator`), with no key involved, so a copied row would let an old-service refresh
+token open a session on the new service. Deleting the copied rows closes that. The other
+direction is already safe: production never holds the new service's rows. Recorded in Complexity
+Tracking, because the constitution reserves token issuing to `identity/` (RS256).
 
 ## R7. `Result`, `ValidationBehavior`, audit interceptor
 
@@ -159,8 +167,11 @@ would turn a move into a refactor. Recorded in Complexity Tracking (constitution
   the branch's credentials cannot open production even if someone mistypes the host. Verify
   that the production host refuses the branch credentials (quickstart step 6).
 - Refresh with Neon's "Reset from parent" when fresh data is needed. This replaces the
-  branch's data; nothing on the branch needs to be kept.
-- **Personal data**: right after creating (or resetting) the branch, blank the guests' names and
+  branch's data; nothing on the branch needs to be kept. Suspend the Render service first, then
+  repeat the password check and the clean-up below before resuming it.
+- **Copied sessions**: right after creating (or resetting) the branch, delete every row of
+  `users."RefreshToken"` and `users."PasswordResetCode"` on the branch (R6, FR-021).
+- **Personal data**: at the same time, blank the guests' names and
   churches on the branch with one `UPDATE` in Neon's SQL editor. The old repo's own notes flag
   church as sensitive personal data; the team's walkthroughs don't need it, and the hub service
   then holds no copy of it. Confirmed by the owner on 2026-12-16.
@@ -199,7 +210,9 @@ a later feature. Recorded in Complexity Tracking.
 - A root `.dockerignore` whitelist: `global.json` and the four Conference source projects (and
   later the `shared/` projects Conference uses). Tests, specs and everything else stay out.
 - Auto-deploy **off**; deployed only by the migrate workflow's deploy hook. Health check path
-  `/health`.
+  `/health`. A code-only change therefore also needs a `conference-migrate-*` tag; its migrate
+  step applies nothing. This differs from `hosting.md` (deploy when the app's folder changes) and
+  is recorded in Complexity Tracking.
 - All settings from environment variables ([contracts/configuration.md](contracts/configuration.md)).
 - Free tier: sleeps when idle; acceptable while only the team uses it.
 

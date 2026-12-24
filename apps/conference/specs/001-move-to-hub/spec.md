@@ -85,7 +85,8 @@ pull request that touches only another area does not run Conference's checks.
 checks. Without them, Conference changes would have to be merged unchecked.
 
 **Independent Test**: open one pull request that changes a Conference file and one that changes
-only an unrelated file; the first runs Conference's checks, the second does not.
+only an unrelated file; the first runs Conference's checks, the second does not. The second can
+only be tried after this feature is merged, once the checks exist on `main`.
 
 **Acceptance Scenarios**:
 
@@ -146,7 +147,9 @@ the old service, its web front end and the production data are unchanged.
   file. The new service must have its own file storage and starts with no presentations.
 - **Tokens accepted by the wrong service**: the copy holds the same user accounts. If both
   services trusted the same sign-in tokens, a session from one would work on the other. Each
-  service must accept only its own tokens.
+  service must accept only its own tokens. The copy also holds the old service's saved sign-in
+  sessions and password reset codes, which would still work on the new service, so they are
+  removed from the copy before the new service uses it.
 - **Fixes during the parallel period**: until cutover, the old repository takes urgent fixes
   only, and each one is copied to the hub, so the two copies do not drift.
 - **Copy goes stale**: the copy stops receiving production's new questions and accounts. That
@@ -174,7 +177,8 @@ the old service, its web front end and the production data are unchanged.
   permissions it has today.
 - **FR-003**: Conference in the hub MUST use the hub's per-app addresses for all of its
   endpoints, including live updates (for example `/api/conference/questions`). Request and
-  response contents stay the same as today.
+  response contents stay the same as today, except that a message naming an address names the
+  new one.
 - **FR-004**: The move MUST NOT change the database structure; the hub's change history
   produces exactly the schema production has today.
 
@@ -213,6 +217,9 @@ the old service, its web front end and the production data are unchanged.
   old service MUST NOT accept tokens issued by the new one.
 - **FR-017**: The new service MUST accept browser requests only from the hub's web addresses
   (local development and, where needed, preview addresses), not from the old web front end.
+- **FR-021**: Each time the copy is created or refreshed from production, guests' names and
+  churches MUST be blanked, and all copied sign-in sessions and password reset codes removed,
+  on the copy only and before the new service uses it.
 
 **Old setup unchanged**
 
@@ -229,9 +236,10 @@ the old service, its web front end and the production data are unchanged.
 
 ### Key Entities
 
-No new data. The database copy carries over Conference's existing records unchanged:
-questions (with guest details and church), the question queue and its state, the display
-state, user accounts with their roles, sign-in sessions and password reset codes.
+No new data. The database copy carries over Conference's existing records: questions, the
+question queue and its state, the display state, and user accounts with their roles. Guests'
+names and churches are blanked on the copy, and sign-in sessions and password reset codes are
+removed from it (FR-021). Production keeps all of them.
 Presentations and their pages live in file storage, not in the database, so they are not
 part of the copy; the new service starts with none.
 

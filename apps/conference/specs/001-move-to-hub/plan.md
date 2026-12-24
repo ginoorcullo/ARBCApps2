@@ -42,7 +42,7 @@ Actions `ubuntu-latest`
 production bucket (FR-018). No production credentials anywhere in the hub. Identical migration
 history (FR-009). Public repository: no secrets in any file
 
-**Scale/Scope**: About 300 source files and about 900 test cases moved; 31 endpoints and 2
+**Scale/Scope**: 393 C# files (tests included) and about 900 test cases moved; 31 endpoints and 2
 hubs re-addressed; 2 workflows added; 1 Render service, 1 Neon branch and 1 R2 bucket created by
 the owner
 
@@ -59,7 +59,7 @@ the owner
 | V. Secure by default | **Justified deviation** | Conference still issues its own HS256 tokens until identity exists (step 4). Secrets only in Render, GitHub environment and user-secrets; explicit `[AllowAnonymous]`; CORS allow-list from settings |
 | VI. Simplicity first | **Justified** | A second Render service, a Neon branch and an R2 bucket are extra infrastructure, needed to leave production untouched (spec clarification). 17 packages carried over, approved by the owner on 2026-12-16. No new package beyond what the old app uses |
 | Platform: migrations | Pass | Committed, unchanged, applied only by `conference-migrate-*` from CI, never at startup |
-| Platform: hosting | **Justified deviation** | Presentation pages still pass through the API instead of going straight to R2 (carried over; later feature) |
+| Platform: hosting | **Justified deviation** | Presentation pages still pass through the API instead of going straight to R2 (carried over; later feature). The API deploys only from a `conference-migrate-*` tag, not on every folder change (`hosting.md`) |
 | Workflow: branch, PR, plan approval | Pass | `conference/move-to-hub`; this plan is the written plan for a large change |
 | Feature documentation | Pass | Spec, plan and tasks in `apps/conference/specs/001-move-to-hub/`; README links the old specs 001–019 |
 
@@ -147,7 +147,8 @@ Each phase leaves the branch building and its tests passing.
 3. **Addresses**: route prefix, hub paths, `appsettings.Development.json` origin, `.http` file,
    route and endpoint tests.
 4. **Docker**: Dockerfile paths, root `.dockerignore`; build and smoke-run locally.
-5. **CI**: `conference-ci.yml`, test summary script; verified on the PR (quickstart step 5).
+5. **CI**: `conference-ci.yml`, test summary script; verified on the PR, and with a docs-only PR
+   after merge (quickstart step 5).
 6. **Migrate**: `conference-migrate.yml`; verified only after the owner's hosted setup
    (quickstart steps 6 and 7).
 7. **Docs**: `apps/conference/README.md` and the standards updates listed above.
@@ -162,4 +163,5 @@ after merge, because the migrate tag must point at a commit on `main`.
 | Conference issues its own HS256 tokens (constitution V: only `identity/` issues RS256 tokens) | `identity/` doesn't exist yet; extracting sign-in is migration step 4 with its own data plan | Building identity first would block the move on the largest step, and changing auth during a move breaks "move, not rewrite" |
 | `Result`/`Error`, `ValidationBehavior` and the audit interceptor stay in Conference (constitution III: `Result` defined once in `shared/`) | Moving them is migration step 3, its own feature | Doing it here mixes a refactor into a move and makes the "same tests pass" check meaningless |
 | Presentation pages pass through the API (hosting: files never pass through Render) | Existing behaviour of features 016 and 018; this feature changes no behaviour | Pre-signed R2 uploads and reads change the client contract; a later feature |
+| The API deploys only from a `conference-migrate-*` tag (`hosting.md`: deploy when `apps/<app>/` or `shared/` changes) | Keeps the proven order: migrate, deploy that exact commit, confirm it is live. Only the team uses the service until cutover | A second deploy path for code-only changes could put code live before its migration. Revisit at cutover |
 | Extra infrastructure: second Render service, Neon branch, R2 bucket (constitution VI) | The owner chose to leave the old setup untouched until cutover (spec clarification) | Reusing production's service, database or bucket was rejected in clarification. The extras are removed or promoted at cutover |

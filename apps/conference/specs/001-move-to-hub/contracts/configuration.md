@@ -11,7 +11,7 @@ variables (`__` for nesting). Locally: `dotnet user-secrets` on `Conference.Api`
 | Variable | Required | Value for the new service | Differs from the old service because |
 | --- | --- | --- | --- |
 | `ConnectionStrings__Default` | Yes | Neon `conference-hub` branch, **pooled** string, `SSL Mode=Require` | Branch copy, never production (FR-014) |
-| `Auth__SigningKey` | Yes | New random key, at least 32 bytes, base64 (`openssl rand -base64 32`) | Each service accepts only its own tokens (FR-016) |
+| `Auth__SigningKey` | Yes | New random key, at least 32 bytes, base64 (`openssl rand -base64 32`) | Each service accepts only its own access tokens (FR-016). Refresh tokens don't use this key; their copied rows are deleted on the branch (FR-021) |
 | `Cors__AllowedOrigins__0` | Yes | `http://localhost:5173` for now; add hub web addresses as `__1`, `__2` … when they exist | Hub web addresses only, not the Angular site (FR-017) |
 | `PresentationStorage__AccountId` | Yes | Cloudflare account ID (same account) | — |
 | `PresentationStorage__Bucket` | Yes | `conference-hub` | Own bucket (FR-015) |

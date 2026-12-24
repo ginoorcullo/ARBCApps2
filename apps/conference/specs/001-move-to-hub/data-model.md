@@ -52,19 +52,24 @@ step 3).
 
 - `conference-hub`: a Neon branch of the production branch. It has the same schemas, rows and
   history as production at the moment it was created.
-- Right after creating (or resetting) it, guest personal data on the **branch** is blanked
-  (research R8). The statement below is run once in Neon's SQL editor with the branch
-  selected, never on production:
+- Right after creating (or resetting) it, and before the new service uses it, guest personal data
+  on the **branch** is blanked and copied sessions and reset codes are deleted (research R6, R8;
+  FR-021). The statements below are run in Neon's SQL editor with the **branch** selected, never
+  on production:
 
   ```sql
   UPDATE question."QuestionPool"
   SET "AskedBy" = NULL,
       "OtherDetails" = "OtherDetails" - 'Church'
   WHERE "AskedBy" IS NOT NULL OR "OtherDetails" ? 'Church';
+
+  DELETE FROM users."RefreshToken";
+  DELETE FROM users."PasswordResetCode";
   ```
 
-  This assumes `OtherDetails` is `jsonb` and `AskedBy` is nullable. Check both in the
-  `AddQuestionOtherDetails` and `AddQuestionPool` migrations before running it.
+  Checked in the migrations at `00cd52c` on 2026-12-24: `AskedBy` is nullable
+  (`AddQuestionPool`), `OtherDetails` is `jsonb` (`AddQuestionOtherDetails`), its check constraints
+  still hold without the `Church` key, and no table has a foreign key to the two emptied tables.
 
 ## File storage (Cloudflare R2)
 

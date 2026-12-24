@@ -3,7 +3,9 @@
 **Feature**: [../spec.md](../spec.md) (FR-001 to FR-003) | Research R5
 
 Only the **addresses** change. Request bodies, response bodies, status codes, `ProblemDetails`
-shapes and the role each endpoint needs stay exactly as in the old service. The old service
+shapes and the role each endpoint needs stay exactly as in the old service. One message text
+changes, because it names an address: saving a queue order without `version` now says to copy it
+from `GET /api/conference/questions/queue`. The old service
 keeps its old addresses. This table applies to the new service only.
 
 Roles: Admin > Host > CoHost; Speaker is separate. "CoHost+" = CoHost, Host or Admin.
