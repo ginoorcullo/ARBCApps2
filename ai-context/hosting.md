@@ -20,7 +20,7 @@ Applies to how the database, APIs, web app and files are hosted and deployed.
 
 - Each app and identity own their schemas. No app reads another app's tables.
 - Keep EF Core's default naming (PascalCase tables and columns). Quote identifiers when writing raw SQL.
-- Neon requires TLS: keep `SSL Mode=Require` in the connection string.
+- Neon requires TLS. Hosted APIs use `SSL Mode=VerifyFull;Channel Binding=Require`, which encrypts and also checks that the server is really Neon. `SSL Mode=Require` only encrypts; it is the least an API may accept at startup.
 - Running APIs use Neon's **pooled** connection string (`-pooler` host). Migrations use the **direct** (non-pooled) connection string.
 - Neon compute scales to zero, so the first request after idle can be slow or fail. Enable EF Core's `EnableRetryOnFailure`, and wrap own transactions in the execution strategy.
 - Migrations live in each app's `Infrastructure` project and are committed. Never apply them at API startup.
