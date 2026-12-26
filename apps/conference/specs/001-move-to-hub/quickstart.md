@@ -75,9 +75,9 @@ Expected: "No changes have been made to the model", and **no diff** between the 
    `migration-script` artifact matches step 3.
 2. **After merge** (before that, `main` has no Conference workflow to run): the owner adds the
    three required checks from [contracts/workflows.md](contracts/workflows.md) to `main`'s ruleset.
-3. Then open a throwaway PR from `main` that changes only a Markdown file outside
-   `apps/conference/`. Only `detect changes` runs; the other jobs show as skipped, and the PR is
-   mergeable. Close it without merging.
+3. Then open a PR from `main` that changes only a Markdown file outside `apps/conference/`: a
+   real docs change, or a throwaway one closed without merging. Only `detect changes` runs; the
+   other jobs show as skipped, and the skipped checks don't block merging.
 4. Neither run shows any secret or hosted database connection in its log.
 
 ## 6. Hosted setup (owner, once)
@@ -86,15 +86,17 @@ Follow [contracts/configuration.md](contracts/configuration.md):
 
 1. **Neon**: just before creating the branch, sign in to the old service with a team account
    (`POST /api/auth/login`) and keep the refresh token, unused and outside the repo, for step 9.
-   Then create branch `conference-hub` from production; reset the role's password **on the
-   branch**. Check that production refuses the branch credentials: `psql` with the branch's user
-   and new password against the **production** host must fail to authenticate.
+   Then create branch `conference-hub` from production, with auto-delete (expiration) **off**;
+   reset the role's password **on the branch**. Check that production refuses the branch
+   credentials: `psql` with the branch's user and new password against the **production** host
+   must fail to authenticate.
 2. **Neon**: run the clean-up statements on the branch ([data-model.md](data-model.md), FR-021).
    On the branch, `SELECT count(*) FROM question."QuestionPool" WHERE "AskedBy" IS NOT NULL OR
    "OtherDetails" ? 'Church'`, `SELECT count(*) FROM users."RefreshToken"` and `SELECT count(*) FROM
    users."PasswordResetCode"` all return 0. Production still has its rows. Repeat this after every
    "Reset from parent", with the Render service suspended until it is done.
-3. **R2**: create bucket `conference-hub` and an API token limited to it (Object Read & Write).
+3. **R2**: create bucket `conference-hub`, with a lifecycle rule that deletes objects under
+   `uploads/` after 1 day, and an API token limited to the bucket (Object Read & Write).
    Check the token can't list the production bucket.
 4. **Render**: new web service from the hub repo, Docker, Dockerfile
    `apps/conference/Conference.Api/Dockerfile`, context root, auto-deploy off, health check

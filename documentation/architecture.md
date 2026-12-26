@@ -173,7 +173,7 @@ Every piece still deploys on its own. Each service watches a folder on `main` in
 Conference Ask Us moves first, because it is the most complete .NET app and its auth becomes the identity API.
 
 1. ~~Create the fresh repo with the layout above, the standards files and Spec Kit.~~ Done (PRs #1–#3).
-2. ~~Copy Conference Ask Us from `conf-askusdotnet2026` into `apps/conference/` with its tests and migrations, and add its CI workflow.~~ Done (`apps/conference/specs/001-move-to-hub/`). Until cutover (planned with step 5), the hub's Conference runs as a separate service next to the old one, on a Neon branch of production and its own R2 bucket; the owner sets that service up after the merge.
+2. ~~Copy Conference Ask Us from `conf-askusdotnet2026` into `apps/conference/` with its tests and migrations, and add its CI workflow.~~ Done (`apps/conference/specs/001-move-to-hub/`). Until cutover (planned with step 5), the hub's Conference runs as a separate service next to the old one, on a Neon branch of production and its own R2 bucket. That service was set up on 2026-12-26 and is for testing only.
 3. Move repeated code (`Result`, audit, validation behavior) into `shared/`.
 4. Pull its auth (users, refresh tokens, reset codes) out into `identity/`, and make Conference validate tokens instead of issuing them.
 5. Scaffold `web/` with the shell, login and launcher, then the Conference pages.
