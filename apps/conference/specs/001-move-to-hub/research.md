@@ -165,6 +165,8 @@ would turn a move into a refactor. Recorded in Complexity Tracking (constitution
 - A Neon **branch** of the production branch, in the existing Neon project, named
   `conference-hub`. The new service uses its **pooled** connection string; the migrate workflow
   uses its **direct** connection string.
+- **Auto-delete (expiration) is off** for this branch. The first one was deleted within two
+  days, most likely by that setting, and the service had no database until it was made again.
 - Right after creating the branch, **reset the database role's password on the branch**, so
   the branch's credentials cannot open production even if someone mistypes the host. Verify
   that the production host refuses the branch credentials (quickstart step 6).
@@ -191,7 +193,9 @@ project, and a branch is simpler).
 **Decision**: A **new R2 bucket**, `conference-hub`, with its own R2 API token limited to that
 bucket (Object Read & Write). The new service's `PresentationStorage__*` settings point there.
 The production bucket's keys are never stored in the hub. The bucket starts empty; the team
-uploads test presentations.
+uploads test presentations. Like the old buckets, it has a lifecycle rule that deletes objects
+under `uploads/` after 1 day, because the API leaves pages of unfinished uploads to that rule.
+No other prefix has an age rule: it would delete presentations still in use.
 
 **Rationale**: presentations live entirely in R2 (`manifests/`, `presentations/`, `uploads/`,
 `screen.json` at the bucket root), not in the database. The app has no key-prefix setting, so a
@@ -278,10 +282,15 @@ needs.
 ## R13. Settings that change for the new service
 
 **Decision**: Same settings keys as today. The values differ: the branch's pooled string, its
-own signing key, the `conference-hub` bucket and token, and allowed origins. Origins start as
-`http://localhost:5173` (Vite's default dev address); preview and production web addresses are
-added when the React screens exist. `appsettings.Development.json` changes its allowed origin
-from `http://localhost:4200` (Angular) to `http://localhost:5173`.
+own signing key, the `conference-hub` bucket and token, and allowed origins. On Render, origins
+start as `https://localhost:5173`; preview and production web addresses are added when the React
+screens exist. `appsettings.Development.json` changes its allowed origin from
+`http://localhost:4200` (Angular) to `http://localhost:5173` (Vite's default dev address).
+
+**Corrected 2026-12-26**: this decision first had `http://localhost:5173` on Render too. The API
+accepts `http://` origins only in Development (`UiCorsOptionsValidator`): the image stopped at
+startup when tested with that value. A web app served from `http://localhost:5173` can therefore
+call a local API, not the hosted one.
 
 **Rationale**: FR-017. No code change: the old app already validates every setting at startup
 (`ValidateOnStart`).

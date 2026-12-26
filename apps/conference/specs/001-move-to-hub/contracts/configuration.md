@@ -10,10 +10,10 @@ variables (`__` for nesting). Locally: `dotnet user-secrets` on `Conference.Api`
 
 | Variable | Required | Value for the new service | Differs from the old service because |
 | --- | --- | --- | --- |
-| `ConnectionStrings__Default` | Yes | Neon `conference-hub` branch, **pooled** string, `SSL Mode=Require` | Branch copy, never production (FR-014) |
+| `ConnectionStrings__Default` | Yes | Neon `conference-hub` branch, **pooled** string in .NET format (`Host=…`), ending in `SSL Mode=VerifyFull;Channel Binding=Require` | Branch copy, never production (FR-014) |
 | `Auth__SigningKey` | Yes | New random key, at least 32 bytes, base64 (`openssl rand -base64 32`) | Each service accepts only its own access tokens (FR-016). Refresh tokens don't use this key; their copied rows are deleted on the branch (FR-021) |
-| `Cors__AllowedOrigins__0` | Yes | `http://localhost:5173` for now; add hub web addresses as `__1`, `__2` … when they exist | Hub web addresses only, not the Angular site (FR-017) |
-| `PresentationStorage__AccountId` | Yes | Cloudflare account ID (same account) | — |
+| `Cors__AllowedOrigins__0` | Yes | `https://localhost:5173` for now; add hub web addresses as `__1`, `__2` … when they exist. The API refuses `http://` addresses outside Development | Hub web addresses only, not the Angular site (FR-017) |
+| `PresentationStorage__AccountId` | Yes | Cloudflare account ID (same account): only the 32 characters, not the bucket's web address | — |
 | `PresentationStorage__Bucket` | Yes | `conference-hub` | Own bucket (FR-015) |
 | `PresentationStorage__AccessKeyId` | Yes | Key of an R2 token limited to `conference-hub` | Token can't reach the production bucket |
 | `PresentationStorage__SecretAccessKey` | Yes | Secret of that token | Same |

@@ -79,7 +79,7 @@ Presentations are **not** in the database. Each bucket holds, at its root:
 | --- | --- |
 | `manifests/<presentationId>.json` | A presentation's details and page list |
 | `presentations/<presentationId>/pages/<n>` | One page picture |
-| `uploads/<uploadId>/pages/<n>` | Pages of an upload in progress |
+| `uploads/<uploadId>/pages/<n>` | Pages of an upload in progress. A lifecycle rule on the bucket deletes leftovers after 1 day |
 | `screen.json` | What the presentation screen shows now |
 
 | Bucket | Used by | Reachable from the hub |

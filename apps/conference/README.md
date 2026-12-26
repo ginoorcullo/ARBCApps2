@@ -106,10 +106,10 @@ Set these as environment variables on Render (`__` marks nesting). Details are i
 
 | Variable | Value |
 | --- | --- |
-| `ConnectionStrings__Default` | `<conference-hub branch, pooled string>` |
+| `ConnectionStrings__Default` | `<conference-hub branch, pooled string, .NET format>`, ending in `SSL Mode=VerifyFull;Channel Binding=Require` |
 | `Auth__SigningKey` | `<new random key, not the old service's>` |
-| `Cors__AllowedOrigins__0` | `http://localhost:5173`, then the hub's web addresses as `__1`, `__2` |
-| `PresentationStorage__AccountId` | `<Cloudflare account ID>` |
+| `Cors__AllowedOrigins__0` | `https://localhost:5173`, then the hub's web addresses as `__1`, `__2`. An `http://` address stops the API at startup outside Development |
+| `PresentationStorage__AccountId` | `<Cloudflare account ID>`: only the 32 characters, not the bucket's web address |
 | `PresentationStorage__Bucket` | `conference-hub` |
 | `PresentationStorage__AccessKeyId`, `PresentationStorage__SecretAccessKey` | `<R2 token limited to that bucket>` |
 
@@ -126,7 +126,8 @@ branch, clean-up, R2 bucket, Render service, GitHub environment.
 The copy gets no new production data by itself. To refresh it:
 
 1. Suspend the Render service.
-2. In Neon, use "Reset from parent" on the `conference-hub` branch.
+2. In Neon, use "Reset from parent" on the `conference-hub` branch. If you create the branch again instead, turn its
+   auto-delete (expiration) off, or Neon removes it and the service loses its database.
 3. Reset the role's password on the branch again if needed, and repeat the check that production refuses the branch's
    credentials (quickstart step 6.1). Update the connection strings on Render and GitHub if the password changed.
 4. With the **branch** selected, run the clean-up SQL in
