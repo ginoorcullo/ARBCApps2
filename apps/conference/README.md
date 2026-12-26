@@ -135,6 +135,26 @@ The copy gets no new production data by itself. To refresh it:
    deletes copied sessions and reset codes.
 5. Resume the Render service.
 
+[tools/Initialize-NeonBranch.ps1](tools/Initialize-NeonBranch.ps1) does the checks and the clean-up in steps 3 and 4,
+then copies the two connection strings for you to paste. It stops before changing anything if a string belongs to the
+wrong branch. Reset the password first. It needs Docker.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps/conference/tools/Initialize-NeonBranch.ps1
+```
+
+### Check every role after a release
+
+[tools/Test-Walkthrough.ps1](tools/Test-Walkthrough.ps1) signs in as an Admin, plays every role against the hosted
+service, and ends with `RESULT: <n> OK, 0 failed`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps/conference/tools/Test-Walkthrough.ps1 -Api <service address>
+```
+
+**Only run it on the testing copy, never on a service real users use:** each run leaves three "Walkthrough" accounts and
+six test questions behind, and briefly switches the display.
+
 ## Where this came from
 
 - **Source:** the old ARBCApps repository, branch `conf-askusdotnet2026`, commit `00cd52c`.
