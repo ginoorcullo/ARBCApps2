@@ -1,18 +1,18 @@
-using Conference.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Shared.Application;
 using Shared.Domain;
 
-namespace Conference.Infrastructure.Persistence;
+namespace Shared.Infrastructure;
 
 /// <summary>
-/// Fills the audit columns on every save, so no caller can forget them (FR-022).
+/// Fills the audit columns on every save, so no caller can forget them.
 /// Inserts get all four values; updates get only the updated pair, and created values can never change.
 /// </summary>
 /// <param name="currentUser">Who is saving.</param>
 /// <param name="timeProvider">The clock; replaceable in tests.</param>
-public sealed class AuditInterceptor(ICurrentUser currentUser, TimeProvider timeProvider) : SaveChangesInterceptor
+public sealed class AuditInterceptor(IAuditUser currentUser, TimeProvider timeProvider) : SaveChangesInterceptor
 {
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Options;
 using Npgsql;
 
-namespace Conference.Infrastructure.Persistence;
+namespace Shared.Infrastructure;
 
 /// <summary>
 /// The running app's database settings, taken from <c>ConnectionStrings:Default</c>.
@@ -13,8 +13,8 @@ public sealed class DatabaseOptions
 }
 
 /// <summary>
-/// Checks <see cref="DatabaseOptions"/> when the app starts: the setting must exist, parse, and require SSL
-/// (FR-032, FR-033). Messages never contain the connection string, which holds the password (FR-034).
+/// Checks <see cref="DatabaseOptions"/> when the app starts: the setting must exist, parse, and require SSL.
+/// Messages never contain the connection string, which holds the password.
 /// </summary>
 public sealed class DatabaseOptionsValidator : IValidateOptions<DatabaseOptions>
 {

@@ -2,6 +2,7 @@ using Conference.Infrastructure.Persistence;
 using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Shared.Infrastructure;
 
 namespace Conference.IntegrationTests.Database;
 

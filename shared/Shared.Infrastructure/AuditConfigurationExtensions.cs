@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shared.Domain;
 
-namespace Conference.Infrastructure.Persistence.Configurations;
+namespace Shared.Infrastructure;
 
 /// <summary>Shared mapping for the audit columns every table carries.</summary>
-internal static class AuditConfigurationExtensions
+public static class AuditConfigurationExtensions
 {
-    /// <summary>Marks the four audit columns as required. No foreign keys: audit ids may be the system identity (FR-025).</summary>
+    /// <summary>
+    /// Marks the four audit columns as required. No foreign keys: audit ids may be the system identity, which has no
+    /// user row.
+    /// </summary>
+    /// <typeparam name="T">The entity type.</typeparam>
+    /// <param name="builder">The entity's mapping.</param>
     public static void ConfigureAudit<T>(this EntityTypeBuilder<T> builder)
         where T : AuditableEntity
     {

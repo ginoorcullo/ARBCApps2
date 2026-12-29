@@ -1,6 +1,7 @@
 using Conference.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shared.Infrastructure;
 
 namespace Conference.Infrastructure.Persistence.Configurations;
 

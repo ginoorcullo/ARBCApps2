@@ -2,6 +2,7 @@ using Conference.Domain.References;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shared.Domain;
+using Shared.Infrastructure;
 
 namespace Conference.Infrastructure.Persistence.Configurations;
 

@@ -1,7 +1,7 @@
-using Conference.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
+using Shared.Infrastructure;
 
-namespace Conference.IntegrationTests.Infrastructure;
+namespace Shared.UnitTests.Infrastructure;
 
 /// <summary>Unit tests for the connection-setting checks. No database or Docker needed.</summary>
 public class DatabaseOptionsTests
