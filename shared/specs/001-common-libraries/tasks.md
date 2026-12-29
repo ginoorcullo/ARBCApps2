@@ -98,12 +98,12 @@ Phase 4
 
 **Independent Test**: quickstart step 4 now, and steps 6 to 8 after the merge (Phase 7).
 
-- [ ] T029 [P] [US2] Update `CONF/Conference.Api/Dockerfile`: copy the four shared `.csproj` files before the restore and the four shared folders before the publish; correct the comment that says "and later shared/", and the one that points to `Hosting/ListenPort.cs` (now `shared/Shared.Api/ListenPort.cs`). Still no `ARG`
-- [ ] T030 [P] [US2] Update `.dockerignore`: let in `shared/Shared.Domain/`, `shared/Shared.Application/`, `shared/Shared.Infrastructure/` and `shared/Shared.Api/` by name, never `shared/` as a whole; update the comment about step 3
-- [ ] T031 [US2] Build the image and check it the way the `api-container` job in `.github/workflows/conference-ci.yml` does: non-root user, `/health` answers 200 with the same placeholder settings and `PORT=10000`, `/swagger/index.html` answers 404. Remove the container afterwards
-- [ ] T032 [P] [US2] Create `.github/workflows/shared-ci.yml` exactly as [contracts/workflows.md](contracts/workflows.md) says: jobs `Shared – detect changes` and `Shared – build and test`, `contents: read`, no secrets, no `paths` filter, same concurrency rules as Conference CI, artifact `shared-test-results`. Run its path check locally with four file lists: `shared/README.md` and `global.json` count as changed; `apps/conference/README.md` and `documentation/todo.md` don't
-- [ ] T033 [P] [US2] Update `.github/workflows/README.md`: add `shared-ci.yml` to the table, and the two `Shared –` jobs to the required checks, noting that the owner adds them after the merge
-- [ ] T034 [US2] Commit "ci(shared): add Shared CI and copy the shared projects into the Conference image"
+- [X] T029 [P] [US2] Update `CONF/Conference.Api/Dockerfile`: copy the four shared `.csproj` files before the restore and the four shared folders before the publish; correct the comment that says "and later shared/", and the one that points to `Hosting/ListenPort.cs` (now `shared/Shared.Api/ListenPort.cs`). Still no `ARG`
+- [X] T030 [P] [US2] Update `.dockerignore`: let in `shared/Shared.Domain/`, `shared/Shared.Application/`, `shared/Shared.Infrastructure/` and `shared/Shared.Api/` by name, never `shared/` as a whole; update the comment about step 3
+- [X] T031 [US2] Build the image and check it the way the `api-container` job in `.github/workflows/conference-ci.yml` does: non-root user, `/health` answers 200 with the same placeholder settings and `PORT=10000`, `/swagger/index.html` answers 404. Remove the container afterwards
+- [X] T032 [P] [US2] Create `.github/workflows/shared-ci.yml` exactly as [contracts/workflows.md](contracts/workflows.md) says: jobs `Shared – detect changes` and `Shared – build and test`, `contents: read`, no secrets, no `paths` filter, same concurrency rules as Conference CI, artifact `shared-test-results`. Run its path check locally with four file lists: `shared/README.md` and `global.json` count as changed; `apps/conference/README.md` and `documentation/todo.md` don't
+- [X] T033 [P] [US2] Update `.github/workflows/README.md`: add `shared-ci.yml` to the table, and the two `Shared –` jobs to the required checks, noting that the owner adds them after the merge
+- [X] T034 [US2] Commit "ci(shared): add Shared CI and copy the shared projects into the Conference image"
 
 **Checkpoint**: the image builds, starts and answers `/health`
 
