@@ -1,9 +1,9 @@
-namespace Conference.Domain.Common;
+namespace Shared.Domain;
 
 /// <summary>
 /// Describes why an operation failed in an expected way (validation, not found, conflict).
 /// </summary>
-/// <param name="Code">A stable, machine-readable code, for example <c>Question.TextRequired</c>.</param>
+/// <param name="Code">A stable, machine-readable code, for example <c>Item.NameRequired</c>.</param>
 /// <param name="Message">A human-readable explanation.</param>
 /// <param name="Type">The kind of failure; the API maps it to a response status. Defaults to <see cref="ErrorType.Validation"/>.</param>
 public sealed record Error(string Code, string Message, ErrorType Type = ErrorType.Validation)

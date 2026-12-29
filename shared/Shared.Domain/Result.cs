@@ -1,4 +1,4 @@
-namespace Conference.Domain.Common;
+namespace Shared.Domain;
 
 /// <summary>
 /// The outcome of an operation that can fail in an expected way. Use it instead of throwing for validation,

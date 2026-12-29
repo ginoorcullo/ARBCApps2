@@ -1,6 +1,6 @@
-using Conference.Domain.Common;
 using Conference.Domain.References;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Auth.Signup;
 

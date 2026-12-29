@@ -1,4 +1,4 @@
-namespace Conference.Domain.Common;
+namespace Shared.Domain;
 
 /// <summary>
 /// The kind of an expected failure. The API maps each kind to a response status; lower layers never see HTTP.

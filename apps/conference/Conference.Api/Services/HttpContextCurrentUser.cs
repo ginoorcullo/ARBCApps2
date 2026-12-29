@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Conference.Application.Abstractions;
-using Conference.Domain.Common;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.Api.Services;
 

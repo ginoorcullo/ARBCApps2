@@ -4,8 +4,8 @@ using Conference.Application.Questions;
 using Conference.Application.Questions.GetQueue;
 using Conference.Application.Questions.SaveQueueOrder;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Questions;
 

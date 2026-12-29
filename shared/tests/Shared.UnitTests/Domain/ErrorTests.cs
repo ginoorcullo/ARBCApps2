@@ -1,6 +1,6 @@
-using Conference.Domain.Common;
+using Shared.Domain;
 
-namespace Conference.UnitTests.Domain.Common;
+namespace Shared.UnitTests.Domain;
 
 public class ErrorTests
 {

@@ -3,11 +3,11 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Conference.Api.Http;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Shared.Domain;
 
 namespace Conference.Api.RateLimiting;
 

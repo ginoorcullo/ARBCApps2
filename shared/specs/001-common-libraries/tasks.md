@@ -58,10 +58,10 @@ identical, and no copy is left in Conference.
 
 ### Shared.Domain
 
-- [ ] T010 [US1] Move `Result.cs`, `Error.cs`, `ErrorType.cs`, `AuditableEntity.cs` and `SystemIdentity.cs` from `CONF/Conference.Domain/Common/` to `shared/Shared.Domain/`, namespace `Shared.Domain`. The system identity keeps the value `00000000-0000-0000-0000-000000000001`; its comment names seed data and work done without a signed-in user, not Conference's guests. The example code in `Error.cs` becomes a neutral one, `Item.NameRequired`
-- [ ] T011 [US1] Reference `Shared.Domain` from `CONF/Conference.Domain/Conference.Domain.csproj`. In the 146 files that have it, replace `using Conference.Domain.Common;` with `using Shared.Domain;` in its alphabetical place. No other change in those files
-- [ ] T012 [US1] Move `ErrorTests.cs` and `ResultTests.cs` from `UT/Domain/Common/` to `ST/Domain/`, namespace `Shared.UnitTests.Domain`
-- [ ] T013 [US1] Build `CONF/conference.slnf`; run `ST` (expect 8) and `UT` (expect 410); run `dotnet ef migrations has-pending-model-changes` (expect no changes); commit "refactor(shared): move the result and audit types to Shared.Domain"
+- [X] T010 [US1] Move `Result.cs`, `Error.cs`, `ErrorType.cs`, `AuditableEntity.cs` and `SystemIdentity.cs` from `CONF/Conference.Domain/Common/` to `shared/Shared.Domain/`, namespace `Shared.Domain`. The system identity keeps the value `00000000-0000-0000-0000-000000000001`; its comment names seed data and work done without a signed-in user, not Conference's guests. The example code in `Error.cs` becomes a neutral one, `Item.NameRequired`
+- [X] T011 [US1] Reference `Shared.Domain` from `CONF/Conference.Domain/Conference.Domain.csproj`. In the 146 files that have it, replace `using Conference.Domain.Common;` with `using Shared.Domain;` in its alphabetical place. No other change in those files
+- [X] T012 [US1] Move `ErrorTests.cs` and `ResultTests.cs` from `UT/Domain/Common/` to `ST/Domain/`, namespace `Shared.UnitTests.Domain`
+- [X] T013 [US1] Build `CONF/conference.slnf`; run `ST` (expect 8) and `UT` (expect 410); run `dotnet ef migrations has-pending-model-changes` (expect no changes); commit "refactor(shared): move the result and audit types to Shared.Domain"
 
 ### Shared.Application
 

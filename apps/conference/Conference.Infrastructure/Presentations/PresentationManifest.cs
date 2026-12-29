@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
+using Shared.Domain;
 
 namespace Conference.Infrastructure.Presentations;
 

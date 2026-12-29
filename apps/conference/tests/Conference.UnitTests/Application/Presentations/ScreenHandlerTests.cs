@@ -7,9 +7,9 @@ using Conference.Application.Presentations.RemovePresentation;
 using Conference.Application.Presentations.ShowPresentationPage;
 using Conference.Application.Presentations.StopPresenting;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Presentations;
 

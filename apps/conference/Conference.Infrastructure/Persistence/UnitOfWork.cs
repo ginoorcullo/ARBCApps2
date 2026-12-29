@@ -1,9 +1,9 @@
 using Conference.Application.Abstractions.Persistence;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Shared.Domain;
 
 namespace Conference.Infrastructure.Persistence;
 

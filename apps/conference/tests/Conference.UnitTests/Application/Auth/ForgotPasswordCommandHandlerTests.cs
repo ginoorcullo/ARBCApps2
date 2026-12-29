@@ -1,7 +1,7 @@
 using Conference.Application.Auth.ForgotPassword;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Users;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Auth;
 

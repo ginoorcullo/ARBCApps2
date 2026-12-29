@@ -1,9 +1,9 @@
 using Conference.Application.Presentations;
 using Conference.Application.Presentations.ListSpeakers;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.References;
 using Conference.Domain.Users;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Presentations;
 

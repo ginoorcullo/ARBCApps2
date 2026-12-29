@@ -1,7 +1,7 @@
 using Conference.Application.Behaviors;
-using Conference.Domain.Common;
 using FluentValidation;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Behaviors;
 

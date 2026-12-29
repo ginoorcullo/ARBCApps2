@@ -1,4 +1,4 @@
-namespace Conference.Domain.Common;
+namespace Shared.Domain;
 
 /// <summary>
 /// Base class for every stored entity. Records who created and last changed it, and when.

@@ -1,8 +1,8 @@
-namespace Conference.Domain.Common;
+namespace Shared.Domain;
 
 /// <summary>
-/// The reserved identity recorded as creator or updater for seed data and for anonymous guests.
-/// It is a known value with no user row behind it (FR-024).
+/// The reserved identity recorded as creator or updater for seed data and for work done without a signed-in user.
+/// It is a known value with no user row behind it.
 /// </summary>
 public static class SystemIdentity
 {

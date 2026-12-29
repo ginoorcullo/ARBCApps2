@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Conference.Api.Services;
-using Conference.Domain.Common;
 using Conference.Domain.References;
 using Microsoft.AspNetCore.Http;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Api;
 

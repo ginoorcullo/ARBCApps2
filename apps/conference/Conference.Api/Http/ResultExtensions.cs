@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Domain;
 
 namespace Conference.Api.Http;
 

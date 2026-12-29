@@ -1,6 +1,6 @@
 using Conference.Application.Auth.CreateFirstAdmin;
-using Conference.Domain.Common;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Api.Commands;
 

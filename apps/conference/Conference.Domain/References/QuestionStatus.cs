@@ -1,4 +1,4 @@
-using Conference.Domain.Common;
+using Shared.Domain;
 
 namespace Conference.Domain.References;
 

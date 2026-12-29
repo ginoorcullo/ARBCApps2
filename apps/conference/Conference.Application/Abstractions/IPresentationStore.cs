@@ -1,6 +1,6 @@
 using Conference.Application.Presentations;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
+using Shared.Domain;
 
 namespace Conference.Application.Abstractions;
 

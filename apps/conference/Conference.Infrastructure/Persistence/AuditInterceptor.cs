@@ -1,8 +1,8 @@
 using Conference.Application.Abstractions;
-using Conference.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Shared.Domain;
 
 namespace Conference.Infrastructure.Persistence;
 

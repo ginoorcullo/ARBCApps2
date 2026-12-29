@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Conference.Application.Abstractions;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Conference.Infrastructure.Presentations;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Infrastructure.Presentations;
 

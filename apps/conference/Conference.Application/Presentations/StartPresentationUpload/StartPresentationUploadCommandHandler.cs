@@ -1,8 +1,8 @@
 using Conference.Application.Abstractions;
 using Conference.Application.Abstractions.Persistence;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Presentations.StartPresentationUpload;
 

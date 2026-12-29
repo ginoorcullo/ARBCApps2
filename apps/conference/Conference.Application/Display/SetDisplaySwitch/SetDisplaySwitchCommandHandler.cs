@@ -1,9 +1,9 @@
 using Conference.Application.Abstractions;
 using Conference.Application.Abstractions.Persistence;
 using Conference.Application.Questions;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Display.SetDisplaySwitch;
 

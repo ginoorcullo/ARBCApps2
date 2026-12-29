@@ -1,7 +1,7 @@
 using Conference.Api.Http;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Api.Http;
 

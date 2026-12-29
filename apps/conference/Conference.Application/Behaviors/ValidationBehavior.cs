@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using Conference.Domain.Common;
 using FluentValidation;
 using FluentValidation.Results;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Behaviors;
 

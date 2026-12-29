@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shared.Domain;
 
 namespace Conference.Infrastructure.Persistence.Configurations;
 
