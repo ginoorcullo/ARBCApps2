@@ -9,7 +9,8 @@ Run steps 1 to 5 before the merge and steps 6 to 8 after it. Commands are for Po
 
 ## Baseline
 
-Measured on `main` at `3bd5693` on 2026-12-29:
+Measured on `main` on 2026-12-29: the test counts at `3bd5693`, the build warnings and the migration script at `6c98934`.
+Only the package fix (PR #15) lies between the two, and it changes no test.
 
 | | Before | After the move |
 | --- | --- | --- |
@@ -18,8 +19,9 @@ Measured on `main` at `3bd5693` on 2026-12-29:
 | `Shared.UnitTests` | — | 45 moved, plus the new ones |
 | Total without the new tests | 1,046 | 1,046 |
 
-T001 adds the build warnings on `main`: none are expected once the package fix (`conference/fix-cryptography-package`) is
-merged. If anything else changes on `main` before the implementation starts, measure the counts again with
+Build warnings on `main`: none (`dotnet build apps/conference/conference.slnf -c Release --no-incremental`).
+
+If anything else is merged into `main` before this feature, measure the counts again with
 `dotnet test <project> --list-tests`.
 
 ## 1. Shared code works on its own (Story 3)

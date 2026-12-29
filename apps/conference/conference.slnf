@@ -7,7 +7,11 @@
       "apps\\conference\\Conference.Domain\\Conference.Domain.csproj",
       "apps\\conference\\Conference.Infrastructure\\Conference.Infrastructure.csproj",
       "apps\\conference\\tests\\Conference.IntegrationTests\\Conference.IntegrationTests.csproj",
-      "apps\\conference\\tests\\Conference.UnitTests\\Conference.UnitTests.csproj"
+      "apps\\conference\\tests\\Conference.UnitTests\\Conference.UnitTests.csproj",
+      "shared\\Shared.Api\\Shared.Api.csproj",
+      "shared\\Shared.Application\\Shared.Application.csproj",
+      "shared\\Shared.Domain\\Shared.Domain.csproj",
+      "shared\\Shared.Infrastructure\\Shared.Infrastructure.csproj"
     ]
   }
 }

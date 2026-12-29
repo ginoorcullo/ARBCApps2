@@ -28,7 +28,7 @@ research R6") so they explain themselves (research R5). Never change an assertio
 
 **Purpose**: a baseline to compare with
 
-- [ ] T001 Merge the package fix (`conference/fix-cryptography-package`) into `main` first. Run `git fetch` and merge `origin/main` into this branch. If it holds anything besides that fix since `3bd5693`, measure the test counts in quickstart.md again. Before any code changes, write the new commit and `main`'s build warnings (expect none) into quickstart.md's baseline, and write the baseline migration script to `$env:TEMP\before.sql` with the command from quickstart step 3
+- [X] T001 Merge the package fix (`conference/fix-cryptography-package`) into `main` first. Run `git fetch` and merge `origin/main` into this branch. If it holds anything besides that fix since `3bd5693`, measure the test counts in quickstart.md again. Before any code changes, write the new commit and `main`'s build warnings (expect none) into quickstart.md's baseline, and write the baseline migration script to `$env:TEMP\before.sql` with the command from quickstart step 3
 
 ---
 
@@ -36,14 +36,14 @@ research R6") so they explain themselves (research R5). Never change an assertio
 
 **Purpose**: the five empty projects, known to the solution and the filters
 
-- [ ] T002 [P] Create `shared/Shared.Domain/Shared.Domain.csproj`: `Microsoft.NET.Sdk`, `net10.0`, `ImplicitUsings` and `Nullable` enabled, no package, framework or project reference
-- [ ] T003 [P] Create `shared/Shared.Application/Shared.Application.csproj`: same properties; packages MediatR 12.5.0 and FluentValidation 12.2.0; references `Shared.Domain`
-- [ ] T004 [P] Create `shared/Shared.Infrastructure/Shared.Infrastructure.csproj`: same properties; package Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3; `FrameworkReference` to `Microsoft.AspNetCore.App` with the same explaining comment as `CONF/Conference.Infrastructure/Conference.Infrastructure.csproj`; references `Shared.Application`
-- [ ] T005 [P] Create `shared/Shared.Api/Shared.Api.csproj`: `Microsoft.NET.Sdk` (not the Web SDK), same properties; `FrameworkReference` to `Microsoft.AspNetCore.App`; references `Shared.Domain`
-- [ ] T006 Create `ST/Shared.UnitTests.csproj` with the same properties, packages, versions and NUnit `Using` as `UT/Conference.UnitTests.csproj`; references all four shared projects
-- [ ] T007 Add the projects to `ARBCApps2.sln`: the four libraries in solution folder `shared`, the test project in `shared/tests` (`dotnet sln add --solution-folder`). Check that the diff only adds lines
-- [ ] T008 Create `shared/shared.slnf` (path `..\\ARBCApps2.sln`, all five shared projects) and add the four libraries, not the test project, to `CONF/conference.slnf`
-- [ ] T009 Build `shared/shared.slnf` and `CONF/conference.slnf`; commit "build(shared): add the shared projects"
+- [X] T002 [P] Create `shared/Shared.Domain/Shared.Domain.csproj`: `Microsoft.NET.Sdk`, `net10.0`, `ImplicitUsings` and `Nullable` enabled, no package, framework or project reference
+- [X] T003 [P] Create `shared/Shared.Application/Shared.Application.csproj`: same properties; packages MediatR 12.5.0 and FluentValidation 12.2.0; references `Shared.Domain`
+- [X] T004 [P] Create `shared/Shared.Infrastructure/Shared.Infrastructure.csproj`: same properties; package Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3; `FrameworkReference` to `Microsoft.AspNetCore.App` with the same explaining comment as `CONF/Conference.Infrastructure/Conference.Infrastructure.csproj`; references `Shared.Application`
+- [X] T005 [P] Create `shared/Shared.Api/Shared.Api.csproj`: `Microsoft.NET.Sdk` (not the Web SDK), same properties; `FrameworkReference` to `Microsoft.AspNetCore.App`; references `Shared.Domain`
+- [X] T006 Create `ST/Shared.UnitTests.csproj` with the same properties, packages, versions and NUnit `Using` as `UT/Conference.UnitTests.csproj`; references all four shared projects
+- [X] T007 Add the projects to `ARBCApps2.sln`: the four libraries in solution folder `shared`, the test project in `shared/tests` (`dotnet sln add --solution-folder`). Check that the diff only adds lines
+- [X] T008 Create `shared/shared.slnf` (path `..\\ARBCApps2.sln`, all five shared projects) and add the four libraries, not the test project, to `CONF/conference.slnf`
+- [X] T009 Build `shared/shared.slnf` and `CONF/conference.slnf`; commit "build(shared): add the shared projects"
 
 **Checkpoint**: both filters build, and nothing has moved yet
 
