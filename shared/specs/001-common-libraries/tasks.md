@@ -123,9 +123,9 @@ These tests describe code that already exists, so they pass at once. T040 checks
 - [X] T037 [P] [US3] Create `ST/Api/UiCorsOptionsValidatorTests.cs`: a wildcard, a path, a trailing slash, a query, another scheme and plain text are refused, and the message names `Cors:AllowedOrigins` and the entry; `http` is accepted only in Development; an empty list is refused outside Development; several bad entries are all reported; no message contains "askus"
 - [X] T038 [P] [US3] Create `ST/Api/ForwardedHeadersSetupTests.cs`, running ASP.NET Core's forwarded headers middleware on a test request: the client address comes from `CF-Connecting-IP`; `X-Forwarded-For` is ignored; the scheme comes from `X-Forwarded-Proto`; without the header, the connection's own address stays
 - [X] T039 [P] [US3] Create `ST/Infrastructure/DatabaseOptionsExtensionsTests.cs` and `ST/Api/UiCorsOptionsExtensionsTests.cs`: each registration method reads its setting (`ConnectionStrings:Default`, `Cors:AllowedOrigins`), and a bad value fails the host's startup validation (`IStartupValidator`). The database message never contains the password
-- [ ] T040 [US3] For each new test file, break the line it guards, see the test fail, and restore the line. Then run `dotnet test shared/shared.slnf`, note the number of new tests in quickstart.md, and check that `git diff` shows no change in the library code
-- [ ] T041 [P] [US3] Rewrite `shared/README.md`: the four projects, what each offers and which layer may use it (from [contracts/shared-libraries.md](contracts/shared-libraries.md)); what an API must register itself; what doesn't belong here; how to run the tests; that JWT validation comes with step 4
-- [ ] T042 [US3] Commit "test(shared): test every shared piece without Conference"
+- [X] T040 [US3] For each new test file, break the line it guards, see the test fail, and restore the line. Then run `dotnet test shared/shared.slnf`, note the number of new tests in quickstart.md, and check that `git diff` shows no change in the library code
+- [X] T041 [P] [US3] Rewrite `shared/README.md`: the four projects, what each offers and which layer may use it (from [contracts/shared-libraries.md](contracts/shared-libraries.md)); what an API must register itself; what doesn't belong here; how to run the tests; that JWT validation comes with step 4
+- [X] T042 [US3] Commit "test(shared): test every shared piece without Conference"
 
 **Checkpoint**: all three stories work on the branch
 

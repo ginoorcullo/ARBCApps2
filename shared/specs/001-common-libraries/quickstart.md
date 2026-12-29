@@ -16,7 +16,7 @@ Only the package fix (PR #15) lies between the two, and it changes no test.
 | --- | --- | --- |
 | `Conference.UnitTests` | 418 | 405 |
 | `Conference.IntegrationTests` | 628 | 596 |
-| `Shared.UnitTests` | — | 45 moved, plus the new ones |
+| `Shared.UnitTests` | — | 45 moved, plus 35 new: 80 |
 | Total without the new tests | 1,046 | 1,046 |
 
 Build warnings on `main`: none (`dotnet build apps/conference/conference.slnf -c Release --no-incremental`).

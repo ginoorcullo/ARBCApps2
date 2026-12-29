@@ -13,14 +13,15 @@ public class UiCorsOptionsValidatorTests
         new UiCorsOptionsValidator(new TestHostEnvironment(environment))
             .Validate(Options.DefaultName, new UiCorsOptions { AllowedOrigins = origins });
 
-    [TestCase("*")]
-    [TestCase("https://*.example.com")]
-    [TestCase("https://app.example.com/path")]
-    [TestCase("https://app.example.com/")]
-    [TestCase("https://app.example.com?q=1")]
-    [TestCase("ftp://app.example.com")]
-    [TestCase("not a url")]
-    public void MalformedOrigin_IsRefusedEverywhere(string origin)
+    [TestCase("*", "wildcards")]
+    [TestCase("https://*.example.com", "wildcards")]
+    [TestCase("https://app.example.com/path", "an origin only")]
+    [TestCase("https://app.example.com/", "an origin only")]
+    [TestCase("https://app.example.com?q=1", "an origin only")]
+    [TestCase("https://app.example.com#top", "an origin only")]
+    [TestCase("ftp://app.example.com", "an absolute http or https address")]
+    [TestCase("not a url", "an absolute http or https address")]
+    public void MalformedOrigin_IsRefusedEverywhereWithTheReason(string origin, string reason)
     {
         foreach (string environment in new[] { Development, Production })
         {
@@ -29,7 +30,7 @@ public class UiCorsOptionsValidatorTests
             Assert.Multiple(() =>
             {
                 Assert.That(result.Failed, Is.True, environment);
-                Assert.That(result.FailureMessage, Does.Contain("Cors:AllowedOrigins").And.Contain($"'{origin}'"));
+                Assert.That(result.FailureMessage, Does.Contain("Cors:AllowedOrigins").And.Contain($"'{origin}'").And.Contain(reason));
                 Assert.That(result.FailureMessage, Does.Not.Contain("askus").IgnoreCase);
             });
         }
