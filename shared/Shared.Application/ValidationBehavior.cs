@@ -5,11 +5,11 @@ using FluentValidation.Results;
 using MediatR;
 using Shared.Domain;
 
-namespace Conference.Application.Behaviors;
+namespace Shared.Application;
 
 /// <summary>
 /// Runs every FluentValidation validator for a request before its handler. When any rule fails, it returns a
-/// failed <see cref="Result"/> listing every invalid field (FR-004) and never calls the handler. It does not throw,
+/// failed <see cref="Result"/> listing every invalid field and never calls the handler. It does not throw,
 /// because validation failures are expected (Result pattern).
 /// </summary>
 /// <typeparam name="TRequest">The command or query.</typeparam>
@@ -57,9 +57,9 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
             .GroupBy(failure => ToCamelCase(failure.PropertyName))
             .ToDictionary(group => group.Key, group => group.Select(failure => failure.ErrorMessage).Distinct().ToArray());
 
-        // A single failure carrying one of our own codes ("Area.Name", e.g. Auth.AccessLevelNotAllowed) keeps that
-        // code, so the client sees the specific reason. FluentValidation's built-in codes ("NotEmptyValidator")
-        // have no dot, so they fall back to Validation.Failed.
+        // A single failure carrying one of our own codes ("Area.Name") keeps that code, so the client sees the specific
+        // reason. FluentValidation's built-in codes ("NotEmptyValidator") have no dot, so they fall back to
+        // Validation.Failed.
         if (failures.Count == 1 && failures[0].ErrorCode?.Contains('.') == true)
         {
             return new Error(failures[0].ErrorCode, failures[0].ErrorMessage) { FieldErrors = fields };

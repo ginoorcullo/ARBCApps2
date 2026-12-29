@@ -1,17 +1,13 @@
 using Conference.Domain.References;
+using Shared.Application;
 
 namespace Conference.Application.Abstractions;
 
 /// <summary>
 /// Identifies who is performing the current operation.
 /// </summary>
-public interface ICurrentUser
+public interface ICurrentUser : IAuditUser
 {
-    /// <summary>
-    /// The signed-in user's id, or <c>SystemIdentity.Id</c> when nobody is signed in (seed data, anonymous guests).
-    /// </summary>
-    Guid UserId { get; }
-
     /// <summary>Whether a signed-in user is making the request.</summary>
     bool IsAuthenticated { get; }
 

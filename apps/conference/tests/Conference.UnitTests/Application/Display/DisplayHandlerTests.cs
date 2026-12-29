@@ -1,4 +1,3 @@
-using Conference.Application.Behaviors;
 using Conference.Application.Display;
 using Conference.Application.Display.GetDisplay;
 using Conference.Application.Display.GetDisplaySwitch;
@@ -6,6 +5,7 @@ using Conference.Application.Display.SetDisplaySwitch;
 using Conference.Application.Questions;
 using Conference.UnitTests.Application.Fakes;
 using Conference.Domain.Questions;
+using Shared.Application;
 using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Display;

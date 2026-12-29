@@ -1,5 +1,4 @@
 using Conference.Application.Abstractions;
-using Conference.Application.Behaviors;
 using Conference.Application.Presentations;
 using Conference.Application.Presentations.AddPresentationPage;
 using Conference.Application.Presentations.CancelPresentationUpload;
@@ -9,6 +8,7 @@ using Conference.UnitTests.Application.Fakes;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
 using Conference.Domain.Users;
+using Shared.Application;
 using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Presentations;

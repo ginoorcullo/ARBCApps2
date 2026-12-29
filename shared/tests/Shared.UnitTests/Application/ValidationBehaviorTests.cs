@@ -1,9 +1,9 @@
-using Conference.Application.Behaviors;
 using FluentValidation;
 using MediatR;
+using Shared.Application;
 using Shared.Domain;
 
-namespace Conference.UnitTests.Application.Behaviors;
+namespace Shared.UnitTests.Application;
 
 public class ValidationBehaviorTests
 {

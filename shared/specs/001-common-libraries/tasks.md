@@ -65,11 +65,11 @@ identical, and no copy is left in Conference.
 
 ### Shared.Application
 
-- [ ] T014 [US1] Move `ValidationBehavior.cs` from `CONF/Conference.Application/Behaviors/` to `shared/Shared.Application/`, namespace `Shared.Application`. Its comment about our own error codes keeps the form `Area.Name` and drops the Conference example
-- [ ] T015 [P] [US1] Create `shared/Shared.Application/IAuditUser.cs`: `Guid UserId { get; }`, documented as "the signed-in user's ID, or `SystemIdentity.Id` when nobody is signed in"
-- [ ] T016 [US1] Reference `Shared.Application` from `CONF/Conference.Application/Conference.Application.csproj` (its own packages stay). In `CONF/Conference.Application/Abstractions/ICurrentUser.cs`, extend `IAuditUser` and drop the interface's own `UserId`; `IsAuthenticated`, `SessionId` and `AccessLevel` stay. Update the `using` in `CONF/Conference.Application/DependencyInjection.cs`
-- [ ] T017 [US1] Move `UT/Application/Behaviors/ValidationBehaviorTests.cs` to `ST/Application/`, namespace `Shared.UnitTests.Application`. Update the `using` in the seven other tests that use the behavior: under `UT/Application/`, `Auth/SignupCommandValidatorTests.cs`, `Display/DisplayHandlerTests.cs`, `Presentations/ScreenHandlerTests.cs`, `Presentations/UploadHandlerTests.cs`, `Questions/ListQuestionsQueryValidatorTests.cs`, `Questions/QueueOrderHandlerTests.cs` and `Questions/SubmitQuestionCommandValidatorTests.cs`
-- [ ] T018 [US1] Build `CONF/conference.slnf`; run `ST` (expect 13) and `UT` (expect 405); commit "refactor(shared): move the validation behavior to Shared.Application"
+- [X] T014 [US1] Move `ValidationBehavior.cs` from `CONF/Conference.Application/Behaviors/` to `shared/Shared.Application/`, namespace `Shared.Application`. Its comment about our own error codes keeps the form `Area.Name` and drops the Conference example
+- [X] T015 [P] [US1] Create `shared/Shared.Application/IAuditUser.cs`: `Guid UserId { get; }`, documented as "the signed-in user's ID, or `SystemIdentity.Id` when nobody is signed in"
+- [X] T016 [US1] Reference `Shared.Application` from `CONF/Conference.Application/Conference.Application.csproj` (its own packages stay). In `CONF/Conference.Application/Abstractions/ICurrentUser.cs`, extend `IAuditUser` and drop the interface's own `UserId`; `IsAuthenticated`, `SessionId` and `AccessLevel` stay. Update the `using` in `CONF/Conference.Application/DependencyInjection.cs`
+- [X] T017 [US1] Move `UT/Application/Behaviors/ValidationBehaviorTests.cs` to `ST/Application/`, namespace `Shared.UnitTests.Application`. Update the `using` in the seven other tests that use the behavior: under `UT/Application/`, `Auth/SignupCommandValidatorTests.cs`, `Display/DisplayHandlerTests.cs`, `Presentations/ScreenHandlerTests.cs`, `Presentations/UploadHandlerTests.cs`, `Questions/ListQuestionsQueryValidatorTests.cs`, `Questions/QueueOrderHandlerTests.cs` and `Questions/SubmitQuestionCommandValidatorTests.cs`
+- [X] T018 [US1] Build `CONF/conference.slnf`; run `ST` (expect 13) and `UT` (expect 405); commit "refactor(shared): move the validation behavior to Shared.Application"
 
 ### Shared.Infrastructure
 
