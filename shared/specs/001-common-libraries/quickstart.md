@@ -18,7 +18,9 @@ Measured on `main` at `3bd5693` on 2026-12-29:
 | `Shared.UnitTests` | — | 45 moved, plus the new ones |
 | Total without the new tests | 1,046 | 1,046 |
 
-If `main` changes before the implementation starts, measure again with `dotnet test <project> --list-tests`.
+T001 adds the build warnings on `main`: none are expected once the package fix (`conference/fix-cryptography-package`) is
+merged. If anything else changes on `main` before the implementation starts, measure the counts again with
+`dotnet test <project> --list-tests`.
 
 ## 1. Shared code works on its own (Story 3)
 
@@ -70,11 +72,27 @@ Expect: it builds. CI also starts it and checks `/health`.
 ## 5. Nothing is left behind (Stories 1 and 3)
 
 ```powershell
+# 1. The old namespaces
 git grep -nE "Conference\.Domain\.Common|Conference\.Application\.Behaviors|Conference\.Api\.(Cors|Hosting)\b" -- "*.cs"
-git grep -niE "conference|askus" -- "shared/*.cs" "shared/*.csproj"
+# 2. A copy of a moved type, in any Conference project
+$types = "Result|Error|ErrorType|AuditableEntity|SystemIdentity|ValidationBehavior|AuditInterceptor|AuditConfigurationExtensions|DatabaseOptions(Validator)?|ResultExtensions|ListenPort|ForwardedHeadersSetup|UiCorsOptions(Validator)?"
+git grep -nE "(class|record|enum|interface) ($types)\b" -- "apps/conference/Conference.*/*.cs"
+# 3. App wording in shared code
+git grep -niE "conference|askus|guest|question|accesslevel" -- "shared/*.cs" "shared/*.csproj"
 ```
 
-Expect: no matches for the first. No matches for the second either, except where a comment uses Conference as an example.
+Expect: no matches for 1 and 2 (before the move, 2 finds 14 files). For 3, only the test that checks that no message contains
+"askus".
+
+No package or setting is added (FR-010, SC-007):
+
+```powershell
+$package = 'PackageReference Include=\S+ Version=\S+'
+Compare-Object (git grep -hoE $package main -- "*.csproj" | Sort-Object -Unique) (git grep -hoE $package -- "*.csproj" | Sort-Object -Unique)
+git diff main --stat -- "*appsettings*.json"
+```
+
+Expect: no output from either.
 
 ## 6. Checks on the pull request, then required checks (Story 2)
 

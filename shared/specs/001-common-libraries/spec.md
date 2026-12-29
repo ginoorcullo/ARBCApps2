@@ -154,7 +154,8 @@ this), and confirm that everything works.
 - **FR-006**: Shared code MUST NOT use or depend on any app.
 - **FR-007**: The shared audit step MUST need only the current user's identity, and MUST record the reserved system identity
   when nobody is signed in.
-- **FR-008**: Shared code MUST NOT contain app-specific business rules, access levels, addresses or names.
+- **FR-008**: Shared code MUST NOT contain app-specific business rules, access levels, addresses or names. This includes its
+  comments.
 - **FR-009**: The shared code MUST be split so that each layer of an API can use what it needs without getting
   dependencies its layer may not have. In particular, the part used by business rules MUST have no third-party
   dependencies.

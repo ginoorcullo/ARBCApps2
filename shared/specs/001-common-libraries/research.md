@@ -72,12 +72,13 @@ headers), because it names Conference's guest ID header.
 
 **Decision**: the message for a malformed allowed origin shows `https://app.example.com` instead of Conference's address.
 
-**Rationale**: FR-008. It is the only app-specific text in the code that moves. No test checks it, and it appears only in the
-startup log, never in a response.
+**Rationale**: FR-008. It is the only app-specific text in a message. No test checks it, and it appears only in the startup
+log, never in a response.
 
 **Comments**: comments that point to old-repository features ("feature 007, research R6") are rewritten to explain themselves,
-as the spec's assumptions say. The measured description of Render's proxy headers stays, because it explains the choice of
-header.
+as the spec's assumptions say. Comments that name something of Conference's get neutral wording: the example error codes in
+`Error` and `ValidationBehavior`, the guests in `SystemIdentity` and `ForwardedHeadersSetup`, and the example address in
+`UiCorsOptions`. The measured description of Render's proxy headers stays, because it explains the choice of header.
 
 ## R6. Moving the base class doesn't change the database
 

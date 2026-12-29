@@ -28,7 +28,7 @@ research R6") so they explain themselves (research R5). Never change an assertio
 
 **Purpose**: a baseline to compare with
 
-- [ ] T001 Check that `origin/main` is still `3bd5693`. If not, merge it and measure the test counts in quickstart.md again. Write the baseline migration script to `<scratchpad>/before.sql` with the command from quickstart step 3, before any code changes
+- [ ] T001 Merge the package fix (`conference/fix-cryptography-package`) into `main` first. Run `git fetch` and merge `origin/main` into this branch. If it holds anything besides that fix since `3bd5693`, measure the test counts in quickstart.md again. Before any code changes, write the new commit and `main`'s build warnings (expect none) into quickstart.md's baseline, and write the baseline migration script to `$env:TEMP\before.sql` with the command from quickstart step 3
 
 ---
 
@@ -58,14 +58,14 @@ identical, and no copy is left in Conference.
 
 ### Shared.Domain
 
-- [ ] T010 [US1] Move `Result.cs`, `Error.cs`, `ErrorType.cs`, `AuditableEntity.cs` and `SystemIdentity.cs` from `CONF/Conference.Domain/Common/` to `shared/Shared.Domain/`, namespace `Shared.Domain`. The system identity keeps the value `00000000-0000-0000-0000-000000000001`; its comment names seed data and work done without a signed-in user, not Conference's guests
+- [ ] T010 [US1] Move `Result.cs`, `Error.cs`, `ErrorType.cs`, `AuditableEntity.cs` and `SystemIdentity.cs` from `CONF/Conference.Domain/Common/` to `shared/Shared.Domain/`, namespace `Shared.Domain`. The system identity keeps the value `00000000-0000-0000-0000-000000000001`; its comment names seed data and work done without a signed-in user, not Conference's guests. The example code in `Error.cs` becomes a neutral one, `Item.NameRequired`
 - [ ] T011 [US1] Reference `Shared.Domain` from `CONF/Conference.Domain/Conference.Domain.csproj`. In the 146 files that have it, replace `using Conference.Domain.Common;` with `using Shared.Domain;` in its alphabetical place. No other change in those files
 - [ ] T012 [US1] Move `ErrorTests.cs` and `ResultTests.cs` from `UT/Domain/Common/` to `ST/Domain/`, namespace `Shared.UnitTests.Domain`
 - [ ] T013 [US1] Build `CONF/conference.slnf`; run `ST` (expect 8) and `UT` (expect 410); run `dotnet ef migrations has-pending-model-changes` (expect no changes); commit "refactor(shared): move the result and audit types to Shared.Domain"
 
 ### Shared.Application
 
-- [ ] T014 [US1] Move `ValidationBehavior.cs` from `CONF/Conference.Application/Behaviors/` to `shared/Shared.Application/`, namespace `Shared.Application`
+- [ ] T014 [US1] Move `ValidationBehavior.cs` from `CONF/Conference.Application/Behaviors/` to `shared/Shared.Application/`, namespace `Shared.Application`. Its comment about our own error codes keeps the form `Area.Name` and drops the Conference example
 - [ ] T015 [P] [US1] Create `shared/Shared.Application/IAuditUser.cs`: `Guid UserId { get; }`, documented as "the signed-in user's ID, or `SystemIdentity.Id` when nobody is signed in"
 - [ ] T016 [US1] Reference `Shared.Application` from `CONF/Conference.Application/Conference.Application.csproj` (its own packages stay). In `CONF/Conference.Application/Abstractions/ICurrentUser.cs`, extend `IAuditUser` and drop the interface's own `UserId`; `IsAuthenticated`, `SessionId` and `AccessLevel` stay. Update the `using` in `CONF/Conference.Application/DependencyInjection.cs`
 - [ ] T017 [US1] Move `UT/Application/Behaviors/ValidationBehaviorTests.cs` to `ST/Application/`, namespace `Shared.UnitTests.Application`. Update the `using` in the seven other tests that use the behavior: under `UT/Application/`, `Auth/SignupCommandValidatorTests.cs`, `Display/DisplayHandlerTests.cs`, `Presentations/ScreenHandlerTests.cs`, `Presentations/UploadHandlerTests.cs`, `Questions/ListQuestionsQueryValidatorTests.cs`, `Questions/QueueOrderHandlerTests.cs` and `Questions/SubmitQuestionCommandValidatorTests.cs`
@@ -75,17 +75,17 @@ identical, and no copy is left in Conference.
 
 - [ ] T019 [US1] Move `AuditInterceptor.cs` and `DatabaseOptions.cs` from `CONF/Conference.Infrastructure/Persistence/`, and `AuditConfigurationExtensions.cs` from its `Configurations/` folder, to `shared/Shared.Infrastructure/`, namespace `Shared.Infrastructure`. The interceptor takes `IAuditUser` instead of `ICurrentUser`. `AuditConfigurationExtensions` becomes `public` with complete XML docs. The three database messages keep their exact wording
 - [ ] T020 [US1] Create `shared/Shared.Infrastructure/DatabaseOptionsExtensions.cs` with `AddDatabaseOptions(this IServiceCollection, IConfiguration)`: the lines from `AddInfrastructure` that read `ConnectionStrings:Default`, register the validator and call `ValidateOnStart`, with their comment
-- [ ] T021 [US1] Reference `Shared.Infrastructure` from `CONF/Conference.Infrastructure/Conference.Infrastructure.csproj`. In `CONF/Conference.Infrastructure/DependencyInjection.cs`, call `AddDatabaseOptions(configuration)` and register `IAuditUser` as scoped, resolving to the registered `ICurrentUser`, next to `AuditInterceptor`. Add the `using` to the configurations that call `ConfigureAudit()`, to `CONF/Conference.Api/DesignTimeDbContextFactory.cs`, and to the tests under `IT/Database/` and `IT/Infrastructure/` that name the moved types
+- [ ] T021 [US1] Reference `Shared.Infrastructure` from `CONF/Conference.Infrastructure/Conference.Infrastructure.csproj`. In `CONF/Conference.Infrastructure/DependencyInjection.cs`, call `AddDatabaseOptions(configuration)` and register `IAuditUser` as scoped, resolving to the registered `ICurrentUser`, next to `AuditInterceptor`. Add the `using` to the configurations that call `ConfigureAudit()`, to `CONF/Conference.Api/DesignTimeDbContextFactory.cs`, and to the tests that name the moved types: those under `IT/Database/`, and `IT/Api/Endpoints/EndpointsApiFactory.cs`
 - [ ] T022 [US1] Move `IT/Infrastructure/DatabaseOptionsTests.cs` to `ST/Infrastructure/`, namespace `Shared.UnitTests.Infrastructure`
-- [ ] T023 [US1] Build `CONF/conference.slnf`; run `ST` (expect 25), `UT` (expect 405) and `IT` with Docker (expect 616); check for pending model changes; write `<scratchpad>/after.sql` and compare it with `before.sql` (expect no difference; if there is one, stop and report); commit "refactor(shared): move the audit and database setting code to Shared.Infrastructure"
+- [ ] T023 [US1] Build `CONF/conference.slnf`; run `ST` (expect 25), `UT` (expect 405) and `IT` with Docker (expect 616); check for pending model changes; write `$env:TEMP\after.sql` and compare it with `before.sql` (expect no difference; if there is one, stop and report); commit "refactor(shared): move the audit and database setting code to Shared.Infrastructure"
 
 ### Shared.Api
 
-- [ ] T024 [US1] Move `ResultExtensions.cs` (from `CONF/Conference.Api/Http/`), `ListenPort.cs` (from `Hosting/`), `ForwardedHeadersSetup.cs` (from `RateLimiting/`), `UiCorsOptions.cs` and `UiCorsOptionsValidator.cs` (from `Cors/`) to `shared/Shared.Api/`, namespace `Shared.Api`. Add the `using` lines the Web SDK used to supply. In the validator's message and the options' comment, the example address becomes `https://app.example.com`. Keep the measured description of Render's proxy headers
+- [ ] T024 [US1] Move `ResultExtensions.cs` (from `CONF/Conference.Api/Http/`), `ListenPort.cs` (from `Hosting/`), `ForwardedHeadersSetup.cs` (from `RateLimiting/`), `UiCorsOptions.cs` and `UiCorsOptionsValidator.cs` (from `Cors/`) to `shared/Shared.Api/`, namespace `Shared.Api`. Add the `using` lines the Web SDK used to supply. In the validator's message and the options' comment, the example address becomes `https://app.example.com`. In `ForwardedHeadersSetup.cs`, the comments say "client" instead of "guest". Keep the measured description of Render's proxy headers
 - [ ] T025 [US1] Create `shared/Shared.Api/UiCorsOptionsExtensions.cs` with `AddUiCorsOptions(this IServiceCollection, IConfiguration)`: the lines from `CONF/Conference.Api/Program.cs` that bind `Cors`, register the validator and call `ValidateOnStart`
 - [ ] T026 [US1] Reference `Shared.Api` from `CONF/Conference.Api/Conference.Api.csproj`. In `Program.cs`, call `AddUiCorsOptions(builder.Configuration)`; the CORS policy with its methods and guest ID header stays there. Update the `using` lines in the four controllers, `RateLimiting/QuestionSubmitLimiter.cs`, `Hubs/HubOriginCheck.cs`, `IT/Api/Endpoints/PresentationUploadLimitTests.cs` and `IT/Api/RateLimiting/QuestionSubmitLimitTests.cs`
-- [ ] T027 [US1] Move `IT/Api/Hosting/ListenPortTests.cs` to `ST/Api/`, and `ToProblem_MapsTypeToStatusAndCarriesCode` and `ToProblem_WithFieldErrors_ListsEveryField` from `IT/Api/Http/ResultExtensionsTests.cs` to `ST/Api/ResultExtensionsTests.cs`, namespace `Shared.UnitTests.Api`. `ToProblem_StorageUnavailable_Is503WithItsCode` stays in Conference, because it checks a Conference error
-- [ ] T028 [US1] Run everything: `ST` (expect 45), `UT` (expect 405), `IT` (expect 596), 1,046 in total; pending model changes; script comparison; the first `git grep` in quickstart step 5 (expect no match). Build warnings must be the same as on `main`. Commit "refactor(shared): move the API building blocks to Shared.Api"
+- [ ] T027 [US1] Move `IT/Api/Hosting/ListenPortTests.cs` to `ST/Api/`, and `ToProblem_MapsTypeToStatusAndCarriesCode` and `ToProblem_WithFieldErrors_ListsEveryField` from `IT/Api/Http/ResultExtensionsTests.cs` to `ST/Api/ResultExtensionsTests.cs`, namespace `Shared.UnitTests.Api`. `ToProblem_StorageUnavailable_Is503WithItsCode` stays in Conference, because it checks a Conference error; in its file, `using Shared.Api;` replaces `using Conference.Api.Http;`
+- [ ] T028 [US1] Run everything: `ST` (expect 45), `UT` (expect 405), `IT` (expect 596), 1,046 in total; pending model changes; script comparison; the first two searches in quickstart step 5 (expect no match). Build warnings must be the same as in quickstart.md's baseline. Commit "refactor(shared): move the API building blocks to Shared.Api"
 
 **Checkpoint**: Story 1 is complete. Conference behaves the same and holds no copy. The container image doesn't build until
 Phase 4
@@ -98,7 +98,7 @@ Phase 4
 
 **Independent Test**: quickstart step 4 now, and steps 6 to 8 after the merge (Phase 7).
 
-- [ ] T029 [P] [US2] Update `CONF/Conference.Api/Dockerfile`: copy the four shared `.csproj` files before the restore and the four shared folders before the publish; correct the comment that says "and later shared/". Still no `ARG`
+- [ ] T029 [P] [US2] Update `CONF/Conference.Api/Dockerfile`: copy the four shared `.csproj` files before the restore and the four shared folders before the publish; correct the comment that says "and later shared/", and the one that points to `Hosting/ListenPort.cs` (now `shared/Shared.Api/ListenPort.cs`). Still no `ARG`
 - [ ] T030 [P] [US2] Update `.dockerignore`: let in `shared/Shared.Domain/`, `shared/Shared.Application/`, `shared/Shared.Infrastructure/` and `shared/Shared.Api/` by name, never `shared/` as a whole; update the comment about step 3
 - [ ] T031 [US2] Build the image and check it the way the `api-container` job in `.github/workflows/conference-ci.yml` does: non-root user, `/health` answers 200 with the same placeholder settings and `PORT=10000`, `/swagger/index.html` answers 404. Remove the container afterwards
 - [ ] T032 [P] [US2] Create `.github/workflows/shared-ci.yml` exactly as [contracts/workflows.md](contracts/workflows.md) says: jobs `Shared – detect changes` and `Shared – build and test`, `contents: read`, no secrets, no `paths` filter, same concurrency rules as Conference CI, artifact `shared-test-results`. Run its path check locally with four file lists: `shared/README.md` and `global.json` count as changed; `apps/conference/README.md` and `documentation/todo.md` don't
@@ -118,7 +118,7 @@ project.
 
 These tests describe code that already exists, so they pass at once. T040 checks that they can fail.
 
-- [ ] T035 [P] [US3] Create `ST/Domain/DependencyTests.cs`: the `Shared.Domain` assembly references only the .NET runtime (`System.*`) (FR-009)
+- [ ] T035 [P] [US3] Create `ST/Domain/DependencyTests.cs`: the `Shared.Domain` assembly references only the .NET runtime (`System.*`) (FR-009). Create `ST/Domain/SystemIdentityTests.cs`: `SystemIdentity.Id` is `00000000-0000-0000-0000-000000000001`, because existing rows use it
 - [ ] T036 [P] [US3] Create `ST/Infrastructure/AuditInterceptorTests.cs`, without a database (research R7): a small test entity and context on the PostgreSQL provider with an address that is never contacted, plus an interceptor that ends the save with `SuppressWithResult`. The test user implements only `IAuditUser`. Cases: an insert sets all four values; an update sets only the updated pair; code that changes a created value doesn't get it saved; `SystemIdentity.Id` is recorded when nobody is signed in; `SaveChanges` and `SaveChangesAsync` both do it; `ConfigureAudit` makes the four columns required
 - [ ] T037 [P] [US3] Create `ST/Api/UiCorsOptionsValidatorTests.cs`: a wildcard, a path, a trailing slash, a query, another scheme and plain text are refused, and the message names `Cors:AllowedOrigins` and the entry; `http` is accepted only in Development; an empty list is refused outside Development; several bad entries are all reported; no message contains "askus"
 - [ ] T038 [P] [US3] Create `ST/Api/ForwardedHeadersSetupTests.cs`, running ASP.NET Core's forwarded headers middleware on a test request: the client address comes from `CF-Connecting-IP`; `X-Forwarded-For` is ignored; the scheme comes from `X-Forwarded-Proto`; without the header, the connection's own address stays
@@ -137,7 +137,7 @@ These tests describe code that already exists, so they pass at once. T040 checks
 - [ ] T044 [P] Update `CLAUDE.md`: project status (step 3's code is in `shared/`; next is identity), the shared libraries line (project names; JWT validation comes with step 4), and `shared/shared.slnf` in the solution filter rule
 - [ ] T045 [P] Update `CONF/README.md`: until cutover, a fix copied from the old repository goes to `shared/` when its code has moved there
 - [ ] T046 [P] Update `README.md` (Status), `documentation/architecture.md` (migration step 3, with a link to this spec) and `documentation/todo.md` (tick step 3's finished items; the release item stays open)
-- [ ] T047 Run quickstart steps 1 to 5 from a clean build. Check the full diff for secrets, for changed assertions (`git diff main -M`), and for the words "conference" and "askus" under `shared/` outside its specs and README
+- [ ] T047 Run quickstart steps 1 to 5 from a clean build. Check the full diff for secrets and for changed assertions (`git diff main -M`). Go through every match of the app wording search in quickstart step 5 (FR-008), and confirm its last check: same packages as `main`, and no `appsettings` change (FR-010, SC-007)
 - [ ] T048 Commit the docs. OWNER: approve the push and the PR to `main`, which links this spec folder. On the PR, both `Shared –` checks and all `Conference –` checks run and pass within 15 minutes (SC-005)
 
 ---
@@ -149,7 +149,7 @@ These tests describe code that already exists, so they pass at once. T040 checks
 - [ ] T049 [US2] OWNER: merge the PR, then add `Shared – detect changes` and `Shared – build and test` to the required checks in the "Protect main" ruleset (quickstart step 6)
 - [ ] T050 [US2] OWNER: approve the release tag `conference-migrate-<date>` on the merge commit (quickstart step 7). Expect: 0 migrations applied, and `/health` reports that commit
 - [ ] T051 [US2] OWNER: run `CONF/tools/Test-Walkthrough.ps1` against the testing service (quickstart step 8). Expect `0 failed`. If anything fails, tag the previous `main` commit and report
-- [ ] T052 [US2] Open a follow-up PR that changes only `documentation/todo.md` and `documentation/architecture.md` (step 3 done, with the release date), and check that the shared and Conference test jobs are skipped. Then add a commit that ticks T049 to T052 in `shared/specs/001-common-libraries/tasks.md`
+- [ ] T052 [US2] Open a follow-up PR that changes only `documentation/todo.md` and `documentation/architecture.md` (step 3 done, with the release date) and `.github/workflows/README.md` (remove the note that the owner still has to add the `Shared –` checks). Check that the shared and Conference test jobs are skipped. Then add a commit that ticks T049 to T052 in `shared/specs/001-common-libraries/tasks.md`, and check that both sets of jobs now run and pass: this is a change under `shared/` with none in Conference
 
 ---
 
