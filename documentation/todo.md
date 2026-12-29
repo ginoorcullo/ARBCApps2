@@ -37,6 +37,10 @@ Move the code every API needs out of Conference, with no change in behavior. The
 
 JWT validation moves in step 4, not here: Conference still checks tokens with a shared secret (HS256), and step 4 replaces that with identity's public key (RS256).
 
+## Right after step 3
+
+- [ ] Routine maintenance: redeploy the old Conference API from its latest commit, so its image is rebuilt on the current .NET base image. A restart doesn't rebuild it.
+
 ## Step 4: identity
 
 Decide first:
