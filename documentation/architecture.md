@@ -170,7 +170,7 @@ Every piece still deploys on its own. Each service watches a folder on `main` in
 
 ## Migration from ARBCApps
 
-Conference Ask Us moves first, because it is the most complete .NET app and its auth becomes the identity API.
+Conference Ask Us moves first, because it is the most complete .NET app and its auth becomes the identity API. The checklist for each step, and work parked for later, is in [todo.md](todo.md).
 
 1. ~~Create the fresh repo with the layout above, the standards files and Spec Kit.~~ Done (PRs #1–#3).
 2. ~~Copy Conference Ask Us from `conf-askusdotnet2026` into `apps/conference/` with its tests and migrations, and add its CI workflow.~~ Done (`apps/conference/specs/001-move-to-hub/`). Until cutover (planned with step 5), the hub's Conference runs as a separate service next to the old one, on a Neon branch of production and its own R2 bucket. That service was set up on 2026-12-26 and is for testing only.

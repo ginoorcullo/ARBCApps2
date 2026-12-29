@@ -30,7 +30,7 @@ Apps never reference each other, in .NET or on the web. Anything two apps need g
 
 ## Status
 
-The migration from the old ARBCApps repo happens app by app. The Conference Ask Us back end is here ([apps/conference](apps/conference/README.md)); shared libraries come next, then its auth becomes `identity/`.
+The migration from the old ARBCApps repo happens app by app. The Conference Ask Us back end is here ([apps/conference](apps/conference/README.md)); shared libraries come next, then its auth becomes `identity/`. The full checklist is in [documentation/todo.md](documentation/todo.md).
 
 ## Working in this repo
 

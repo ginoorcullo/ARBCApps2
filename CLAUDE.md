@@ -9,6 +9,7 @@ ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launch
 - **Now:** Conference Ask Us (back end) is in `apps/conference/`, with its CI and migrate workflows. The old service keeps serving users until cutover.
 - **Next:** shared libraries in `shared/` (migration step 3), then sign-in is extracted into `identity/` (step 4).
 - **Planned apps:** Hymns, Finance, and a new Sermons app (mobile-first pilot, likely an Expo app reusing `packages/`). Hymns is being rewritten, and its bulletin feature becomes a separate Bulletin app.
+- **To-do list:** `documentation/todo.md` has the checklist for each step and the work parked for later. Read it when asked what's next, and tick an item in the same PR that finishes it.
 
 ## Architecture
 
