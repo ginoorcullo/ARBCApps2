@@ -133,11 +133,11 @@ These tests describe code that already exists, so they pass at once. T040 checks
 
 ## Phase 6: Polish, validation and the pull request
 
-- [ ] T043 [P] Update `ai-context/coding-standards.md`: which layer references which shared project (Architecture); `shared/shared.slnf` (Solution filters); that `Shared.UnitTests` may reference all four shared projects because none of its tests need Docker (Tests)
-- [ ] T044 [P] Update `CLAUDE.md`: project status (step 3's code is in `shared/`; next is identity), the shared libraries line (project names; JWT validation comes with step 4), and `shared/shared.slnf` in the solution filter rule
-- [ ] T045 [P] Update `CONF/README.md`: until cutover, a fix copied from the old repository goes to `shared/` when its code has moved there
-- [ ] T046 [P] Update `README.md` (Status), `documentation/architecture.md` (migration step 3, with a link to this spec) and `documentation/todo.md` (tick step 3's finished items; the release item stays open)
-- [ ] T047 Run quickstart steps 1 to 5 from a clean build. Check the full diff for secrets and for changed assertions (`git diff main -M`). Go through every match of the app wording search in quickstart step 5 (FR-008), and confirm its last check: same packages as `main`, and no `appsettings` change (FR-010, SC-007)
+- [X] T043 [P] Update `ai-context/coding-standards.md`: which layer references which shared project (Architecture); `shared/shared.slnf` (Solution filters); that `Shared.UnitTests` may reference all four shared projects because none of its tests need Docker (Tests)
+- [X] T044 [P] Update `CLAUDE.md`: project status (step 3's code is in `shared/`; next is identity), the shared libraries line (project names; JWT validation comes with step 4), and `shared/shared.slnf` in the solution filter rule
+- [X] T045 [P] Update `CONF/README.md`: until cutover, a fix copied from the old repository goes to `shared/` when its code has moved there
+- [X] T046 [P] Update `README.md` (Status), `documentation/architecture.md` (migration step 3, with a link to this spec) and `documentation/todo.md` (tick step 3's finished items; the release item stays open)
+- [X] T047 Run quickstart steps 1 to 5 from a clean build. Check the full diff for secrets and for changed assertions (`git diff main -M`). Go through every match of the app wording search in quickstart step 5 (FR-008), and confirm its last check: same packages as `main`, and no `appsettings` change (FR-010, SC-007)
 - [ ] T048 Commit the docs. OWNER: approve the push and the PR to `main`, which links this spec folder. On the PR, both `Shared –` checks and all `Conference –` checks run and pass within 15 minutes (SC-005)
 
 ---

@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launches several apps, each with its own .NET 10 API and database schema. It replaces the old ARBCApps repo, where each app lived on its own long-lived branch.
 
-- **Now:** Conference Ask Us (back end) is in `apps/conference/`, with its CI and migrate workflows. The old service keeps serving users until cutover.
-- **Next:** shared libraries in `shared/` (migration step 3), then sign-in is extracted into `identity/` (step 4).
+- **Now:** Conference Ask Us (back end) is in `apps/conference/`, with its CI and migrate workflows. The code every API needs is in `shared/` (migration step 3), and Conference uses it from there. The old service keeps serving users until cutover.
+- **Next:** sign-in is extracted into `identity/` (step 4).
 - **Planned apps:** Hymns, Finance, and a new Sermons app (mobile-first pilot, likely an Expo app reusing `packages/`). Hymns is being rewritten, and its bulletin feature becomes a separate Bulletin app.
 - **To-do list:** `documentation/todo.md` has the checklist for each step and the work parked for later. Read it when asked what's next, and tick an item in the same PR that finishes it.
 
@@ -15,7 +15,7 @@ ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launch
 
 - **Identity API** (`identity/`) signs JWT access tokens with a private key (RS256) and issues rotating refresh tokens. Roles are per app (a user can be Host in Conference and Admin in Hymns).
 - **App APIs** (`apps/<app>/`) only validate tokens with the public key. Each follows Clean Architecture: `<App>.Domain`, `<App>.Application`, `<App>.Infrastructure`, `<App>.Api`, plus two NUnit test projects: `<App>.UnitTests` (no Docker) and `<App>.IntegrationTests` (Testcontainers).
-- **Shared libraries** (`shared/`) hold code repeated across APIs: `Result`/`Error`, JWT validation setup, the audit interceptor, the validation behavior, startup checks.
+- **Shared libraries** (`shared/`) hold code repeated across APIs, one library per layer: `Shared.Domain` (`Result`/`Error`, audited entity), `Shared.Application` (validation behavior), `Shared.Infrastructure` (audit interceptor, connection string check) and `Shared.Api` (`ProblemDetails` mapping, port, proxy headers, CORS check). See `shared/README.md`. JWT validation setup joins them in step 4.
 - **Hosting model (not decided yet):** one Render service per app API, or a modular monolith where one host loads every app's controllers and DbContext (fewer cold starts). Identity stays a separate service either way. Keep apps independent so either works.
 - **Web** (`web/`) is one React app built with Vite. Each app is a lazy-loaded route. No microfrontends for now; see `ai-context/react-standards.md`.
 - **Shared TypeScript** (`packages/`): API clients, DTO types and Zod schemas, and data hooks, free of DOM code so a future Expo mobile app can reuse them.
@@ -25,7 +25,7 @@ ARBCApps2 is the **ARBC Apps Hub**: one React web app with one login that launch
 ### Boundary rules
 
 - An app never references another app's projects (.NET) or folders (web). Shared code goes to `shared/` (.NET), or to `packages/`, `web/src/core` and `web/src/shared` (TypeScript).
-- New .NET projects must be added to `ARBCApps2.sln` under the matching solution folder, and to their app's solution filter (`apps/<app>/<app>.slnf`, `identity/identity.slnf`).
+- New .NET projects must be added to `ARBCApps2.sln` under the matching solution folder, and to their area's solution filter (`apps/<app>/<app>.slnf`, `identity/identity.slnf`, `shared/shared.slnf`).
 
 ## Branches and deployments
 

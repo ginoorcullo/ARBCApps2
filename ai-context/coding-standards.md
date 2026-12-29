@@ -32,11 +32,12 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
 ## Architecture
 
 - Every API (identity and each app) follows **Clean Architecture** with the **CQRS** pattern:
-  - `<App>.Domain`: entities and business rules, no dependencies (except `shared/` primitives).
+  - `<App>.Domain`: entities and business rules, no dependencies (except `Shared.Domain`).
   - `<App>.Application`: use cases; depends on Domain only.
   - `<App>.Infrastructure`: persistence and external services; depends on Application and Domain.
   - `<App>.Api`: controllers and composition root.
-- **Solution filters:** each API folder has a solution filter that loads only its own projects plus the `shared/` projects it uses: `apps/<app>/<app>.slnf` and `identity/identity.slnf`, pointing at `../../ARBCApps2.sln` (or `../ARBCApps2.sln`). Open the filter in the IDE to work on one app, and use it for per-app builds and tests (`dotnet test apps/conference/conference.slnf`). Add a new project to its app's filter when adding it to the solution.
+- **Shared libraries:** there is one per layer, and each layer references only its own: `Shared.Domain` from Domain, `Shared.Application` from Application, `Shared.Infrastructure` from Infrastructure, `Shared.Api` from Api. `Shared.Domain` never gets a package, because every Domain project would inherit it. What each one offers is in `shared/README.md`.
+- **Solution filters:** each API folder has a solution filter that loads only its own projects plus the `shared/` projects it uses: `apps/<app>/<app>.slnf` and `identity/identity.slnf`, pointing at `../../ARBCApps2.sln` (or `../ARBCApps2.sln`). Open the filter in the IDE to work on one app, and use it for per-app builds and tests (`dotnet test apps/conference/conference.slnf`). Add a new project to its app's filter when adding it to the solution. `shared/shared.slnf` does the same for the shared libraries and their tests.
 - **App boundaries:** an app never references another app's projects. Code needed by two apps moves to a `shared/` library. Shared libraries contain no app-specific business rules.
 - Each app has its own `DbContext`, its own PostgreSQL schemas and its own migrations. It never queries another app's tables; cross-app needs go through an API.
 - **Commands** change state and return a `Result` (or `Result<T>` with an id/DTO). **Queries** read state and never modify it. Keep them in separate types and handlers.
@@ -67,5 +68,5 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
 - Group tests by **whether they need Docker**, not by layer: run `<App>.UnitTests` alone for quick feedback, and both projects before a PR.
 - Keep each `[SetUpFixture]` that starts a container in its own namespace (`…IntegrationTests.Database`, `…IntegrationTests.Api.Endpoints`), since NUnit scopes it to that namespace.
 - Infrastructure tests that need no Docker go in `<App>.IntegrationTests/Infrastructure/` (namespace `…IntegrationTests.Infrastructure`, with no container fixture), because `UnitTests` doesn't reference Infrastructure. No `[SetUpFixture]` sits at the `…IntegrationTests` root namespace, since it would cover these tests too. A test class there that does need a container starts it in its own `[OneTimeSetUp]`.
-- Shared libraries in `shared/` follow the same split, with test projects only where they have logic.
+- The shared libraries have one test project, `shared/tests/Shared.UnitTests`. It may reference all four libraries, Infrastructure and Api included, because none of its tests need Docker. A shared test that does need Docker goes in a separate `Shared.IntegrationTests`.
 - Database tests run against a Testcontainers PostgreSQL, never against Neon.
