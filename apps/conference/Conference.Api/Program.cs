@@ -1,7 +1,5 @@
 using Conference.Api.Authentication;
 using Conference.Api.Commands;
-using Conference.Api.Cors;
-using Conference.Api.Hosting;
 using Conference.Api.Hubs;
 using Conference.Api.Presentations;
 using Conference.Api.RateLimiting;
@@ -16,6 +14,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using Shared.Api;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -96,10 +95,7 @@ builder.Services.AddSingleton(serviceProvider => serviceProvider.GetRequiredServ
 
 // Browser access from the web app (feature 006, research R10). The policy reads the validated UiCorsOptions, not
 // raw configuration, so a bad allow-list stops startup. No credentials: tokens travel in headers, never cookies.
-builder.Services.AddOptions<UiCorsOptions>()
-    .Bind(builder.Configuration.GetSection(UiCorsOptions.SectionName))
-    .ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<UiCorsOptions>, UiCorsOptionsValidator>();
+builder.Services.AddUiCorsOptions(builder.Configuration);
 builder.Services.AddCors();
 builder.Services.AddOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions>()
     .Configure<IOptions<UiCorsOptions>>((cors, ui) => cors.AddPolicy(UiCorsOptions.PolicyName, policy => policy

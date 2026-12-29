@@ -1,21 +1,22 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace Conference.Api.RateLimiting;
+namespace Shared.Api;
 
 /// <summary>
-/// Lets the API see the guest's real address and scheme behind Render's proxy (feature 007, research R6;
-/// <c>hosting.md</c>). Without it, every request seems to come from the proxy, and all guests would share one
-/// network limit.
+/// Lets the API see the client's real address and scheme behind Render's proxy. Without it, every request seems to come
+/// from the proxy, and a limit per client address would count all clients as one.
 /// </summary>
 /// <remarks>
-/// What reaches the app on Render (measured 2026-11-21 with a temporary diagnostic endpoint, follow-up to feature 010):
+/// What reaches the app on Render (measured 2026-11-21 with a temporary diagnostic endpoint):
 /// <code>
 /// client ─► Cloudflare ─► Render's load balancer ─► Render's internal proxy (10.x) ─► app
 /// X-Forwarded-For:  &lt;client&gt;, &lt;Cloudflare edge&gt;, &lt;internal proxy 10.x&gt;
 /// CF-Connecting-IP: &lt;client&gt;
 /// </code>
 /// The right-most <c>X-Forwarded-For</c> entry is Render's internal proxy, which varies per request, so it can't
-/// identify a guest. Counting hops from the right (<c>ForwardLimit = 3</c>) would break, or let clients fake their
+/// identify a client. Counting hops from the right (<c>ForwardLimit = 3</c>) would break, or let clients fake their
 /// address, as soon as Render adds or removes a hop.
 /// </remarks>
 public static class ForwardedHeadersSetup
@@ -36,7 +37,7 @@ public static class ForwardedHeadersSetup
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
             // The client address comes from CF-Connecting-IP, not X-Forwarded-For (see remarks). Cloudflare overwrites
-            // any CF-Connecting-IP a client sends, so a guest can't pretend to be on another network. X-Forwarded-For is
+            // any CF-Connecting-IP a client sends, so a client can't pretend to be on another network. X-Forwarded-For is
             // ignored entirely. Without the header (local runs, tests without it), the connection's own address is used.
             options.ForwardedForHeaderName = ClientAddressHeader;
             options.ForwardLimit = 1;

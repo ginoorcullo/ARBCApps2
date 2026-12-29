@@ -1,11 +1,10 @@
-using Conference.Api.Hosting;
 using Microsoft.Extensions.Configuration;
+using Shared.Api;
 
-namespace Conference.IntegrationTests.Api.Hosting;
+namespace Shared.UnitTests.Api;
 
 /// <summary>
-/// The API listens on the port Render gives it in <c>PORT</c>, and refuses to start with a value that isn't a port
-/// (feature 010 research R4, contracts/container-image.md).
+/// The API listens on the port Render gives it in <c>PORT</c>, and refuses to start with a value that isn't a port.
 /// </summary>
 public class ListenPortTests
 {

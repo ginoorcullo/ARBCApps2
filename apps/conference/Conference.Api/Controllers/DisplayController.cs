@@ -1,12 +1,12 @@
 using Conference.Api.Authentication;
 using Conference.Api.Contracts.Display;
-using Conference.Api.Http;
 using Conference.Application.Display;
 using Conference.Application.Display.GetDisplay;
 using Conference.Application.Display.GetDisplaySwitch;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Api;
 using Shared.Domain;
 
 namespace Conference.Api.Controllers;

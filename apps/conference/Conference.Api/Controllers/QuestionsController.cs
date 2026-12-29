@@ -1,6 +1,5 @@
 using Conference.Api.Authentication;
 using Conference.Api.Contracts.Questions;
-using Conference.Api.Http;
 using Conference.Api.RateLimiting;
 using Conference.Application.Questions;
 using Conference.Application.Questions.GetQuestion;
@@ -13,6 +12,7 @@ using Conference.Application.Questions.SendBackQuestion;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Api;
 using Shared.Domain;
 
 namespace Conference.Api.Controllers;

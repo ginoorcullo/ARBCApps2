@@ -1,12 +1,13 @@
 using System.Globalization;
+using Microsoft.Extensions.Configuration;
 
-namespace Conference.Api.Hosting;
+namespace Shared.Api;
 
 /// <summary>
-/// Turns the <c>PORT</c> setting into the address the API listens on (feature 010 research R4). Render tells a web
-/// service which port to use through <c>PORT</c> (default 10000), and its health check fails if the app listens
-/// anywhere else. The container image is chiseled and has no shell, so <c>$PORT</c> can't be expanded in an entrypoint
-/// script; the app reads it itself instead.
+/// Turns the <c>PORT</c> setting into the address the API listens on. Render tells a web service which port to use through
+/// <c>PORT</c> (default 10000), and its health check fails if the app listens anywhere else. The container image is
+/// chiseled and has no shell, so <c>$PORT</c> can't be expanded in an entrypoint script; the app reads it itself
+/// instead.
 /// </summary>
 public static class ListenPort
 {

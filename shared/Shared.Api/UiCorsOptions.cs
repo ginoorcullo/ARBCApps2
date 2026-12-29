@@ -1,7 +1,7 @@
-namespace Conference.Api.Cors;
+namespace Shared.Api;
 
 /// <summary>
-/// The <c>Cors</c> settings: which web app origins may call the API from a browser (feature 006, research R10).
+/// The <c>Cors</c> settings: which web app origins may call the API from a browser.
 /// Named <c>UiCorsOptions</c> because ASP.NET Core already has a <c>CorsOptions</c> class, which this one feeds.
 /// </summary>
 public sealed record UiCorsOptions
@@ -13,7 +13,7 @@ public sealed record UiCorsOptions
     public const string PolicyName = "Ui";
 
     /// <summary>
-    /// Origins allowed to call the API from a browser, for example <c>https://arbc-askus.netlify.app</c>. Each is
+    /// Origins allowed to call the API from a browser, for example <c>https://app.example.com</c>. Each is
     /// scheme, host and optional port, with no path. Set on Render with <c>Cors__AllowedOrigins__0</c>, <c>__1</c>, ...
     /// </summary>
     public string[] AllowedOrigins { get; init; } = [];

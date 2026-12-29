@@ -1,11 +1,12 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Domain;
 
-namespace Conference.Api.Http;
+namespace Shared.Api;
 
 /// <summary>
 /// Turns a failed <see cref="Result"/> into an HTTP problem response, so every endpoint answers failures the same
-/// way (FR-027): RFC 9457 problem details with a stable <c>code</c>.
+/// way: RFC 9457 problem details with a stable <c>code</c>.
 /// </summary>
 public static class ResultExtensions
 {

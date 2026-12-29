@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Conference.Application\Conference.Application.csproj" />
     <ProjectReference Include="..\Conference.Infrastructure\Conference.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\shared\Shared.Api\Shared.Api.csproj" />
   </ItemGroup>
 
 </Project>

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Conference.Api.RateLimiting;
 using Conference.Domain.References;
+using Shared.Api;
 
 namespace Conference.IntegrationTests.Api.Endpoints;
 

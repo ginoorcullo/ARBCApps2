@@ -1,9 +1,10 @@
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace Conference.Api.Cors;
+namespace Shared.Api;
 
 /// <summary>
-/// Checks <c>Cors:AllowedOrigins</c> when the app starts (feature 006, contracts/cors.md). A bad list stops the API
+/// Checks <c>Cors:AllowedOrigins</c> when the app starts. A bad list stops the API
 /// with a clear message, instead of failing later as a silent "can't reach the server" in the browser. Messages name
 /// the setting and the bad entry only; origins aren't secret.
 /// </summary>
@@ -49,7 +50,7 @@ public sealed class UiCorsOptionsValidator(IHostEnvironment environment) : IVali
         if (!Uri.TryCreate(entry, UriKind.Absolute, out Uri? uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return "must be an absolute http or https address, such as https://arbc-askus.netlify.app.";
+            return "must be an absolute http or https address, such as https://app.example.com.";
         }
 
         if (uri.AbsolutePath != "/" || entry.EndsWith('/') || uri.Query.Length > 0 || uri.Fragment.Length > 0)

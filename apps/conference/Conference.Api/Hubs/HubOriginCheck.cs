@@ -1,6 +1,6 @@
-using Conference.Api.Cors;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
+using Shared.Api;
 
 namespace Conference.Api.Hubs;
 
