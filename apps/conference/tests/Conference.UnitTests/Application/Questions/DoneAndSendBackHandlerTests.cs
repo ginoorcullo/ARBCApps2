@@ -2,8 +2,8 @@ using Conference.Application.Questions;
 using Conference.Application.Questions.MarkQuestionDone;
 using Conference.Application.Questions.SendBackQuestion;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Questions;
 

@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Domain.References;
 using Conference.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Api.Endpoints;
 

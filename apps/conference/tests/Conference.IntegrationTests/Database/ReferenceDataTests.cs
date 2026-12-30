@@ -1,6 +1,6 @@
-using Conference.Domain.Common;
 using Conference.Domain.References;
 using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Database;
 

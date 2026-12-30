@@ -15,27 +15,32 @@ Last reviewed: 2026-12-29.
 | --- | --- | --- |
 | 1 | Fresh repo, standards, Spec Kit | Done |
 | 2 | Conference back end in `apps/conference/` | Done ([spec](../apps/conference/specs/001-move-to-hub/spec.md)); runs for testing only |
-| 3 | Shared libraries in `shared/` | **Next** |
+| 3 | Shared libraries in `shared/` | Code done ([spec](../shared/specs/001-common-libraries/spec.md)); **release to the testing service is next** |
 | 4 | Sign-in moves to `identity/` | Not started |
 | 5 | Web app, Conference pages, cutover | Not started |
 | 6 | Other apps, one at a time | Not started |
 | 7 | Retire the old ARBCApps repo | Not started |
 
-## Step 3: shared libraries (next)
+## Step 3: shared libraries (now)
 
-Move the code every API needs out of Conference, with no change in behavior. The scope below is a proposal until the spec is approved.
+Move the code every API needs out of Conference, with no change in behavior.
 
-- [ ] Write the spec, plan and tasks in `shared/specs/001-common-libraries/`
-- [ ] `Shared.Domain`: `Result`, `Error`, `ErrorType`, `AuditableEntity`, `SystemIdentity` (no packages)
-- [ ] `Shared.Application`: `ValidationBehavior`
-- [ ] `Shared.Infrastructure`: `AuditInterceptor`, the audit column mapping, the connection string check
-  - The interceptor uses Conference's `ICurrentUser`, which exposes Conference's own access levels. Give it a smaller shared interface with only the user ID.
-- [ ] `Shared.Api`: error-to-`ProblemDetails` mapping, `PORT` handling, forwarded headers, CORS options
-- [ ] Add the new projects to `ARBCApps2.sln`, `conference.slnf`, the Conference `Dockerfile` and `.dockerignore`
-- [ ] Check: all Conference tests pass, no new migration is needed, the container image builds
+- [x] Write the spec, plan and tasks in `shared/specs/001-common-libraries/`
+- [x] `Shared.Domain`: `Result`, `Error`, `ErrorType`, `AuditableEntity`, `SystemIdentity` (no packages)
+- [x] `Shared.Application`: `ValidationBehavior`, and `IAuditUser`, so the audit step needs only the user's ID
+- [x] `Shared.Infrastructure`: `AuditInterceptor`, the audit column mapping, the connection string check
+- [x] `Shared.Api`: error-to-`ProblemDetails` mapping, `PORT` handling, forwarded headers, CORS options
+- [x] Add the new projects to `ARBCApps2.sln`, `conference.slnf`, the Conference `Dockerfile` and `.dockerignore`
+- [x] Give the shared code its own tests and CI workflow (`shared-ci.yml`)
+- [x] Check: all Conference tests pass, no new migration is needed, the container image builds
+- [ ] After the merge: add the two `Shared –` checks to the required checks in the "Protect main" ruleset
 - [ ] Release to the testing service with a `conference-migrate-*` tag and run `Test-Walkthrough.ps1`
 
 JWT validation moves in step 4, not here: Conference still checks tokens with a shared secret (HS256), and step 4 replaces that with identity's public key (RS256).
+
+## Right after step 3
+
+- [ ] Routine maintenance: redeploy the old Conference API from its latest commit, so its image is rebuilt on the current .NET base image. A restart doesn't rebuild it.
 
 ## Step 4: identity
 

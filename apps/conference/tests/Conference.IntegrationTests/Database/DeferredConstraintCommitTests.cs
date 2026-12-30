@@ -1,8 +1,9 @@
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Infrastructure.Persistence;
 using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
+using Shared.Infrastructure;
 
 namespace Conference.IntegrationTests.Database;
 

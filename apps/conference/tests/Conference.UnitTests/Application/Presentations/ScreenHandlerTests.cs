@@ -1,4 +1,3 @@
-using Conference.Application.Behaviors;
 using Conference.Application.Presentations;
 using Conference.Application.Presentations.GetPresentationPage;
 using Conference.Application.Presentations.GetPresentationScreen;
@@ -7,9 +6,10 @@ using Conference.Application.Presentations.RemovePresentation;
 using Conference.Application.Presentations.ShowPresentationPage;
 using Conference.Application.Presentations.StopPresenting;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
+using Shared.Application;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Presentations;
 

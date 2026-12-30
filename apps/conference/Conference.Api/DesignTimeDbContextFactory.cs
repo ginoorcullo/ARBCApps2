@@ -2,6 +2,7 @@ using Conference.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Npgsql;
+using Shared.Infrastructure;
 
 namespace Conference.Api;
 

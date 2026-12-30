@@ -1,6 +1,6 @@
 using Conference.Application.Abstractions;
-using Conference.Domain.Common;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Presentations.GetPresentationScreen;
 

@@ -1,6 +1,6 @@
 using Conference.Application.Abstractions.Persistence;
-using Conference.Domain.Common;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Display.GetDisplay;
 

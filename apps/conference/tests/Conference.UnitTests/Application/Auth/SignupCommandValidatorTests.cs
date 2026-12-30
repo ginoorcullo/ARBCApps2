@@ -1,9 +1,9 @@
 using Conference.Application.Auth;
 using Conference.Application.Auth.Signup;
-using Conference.Application.Behaviors;
-using Conference.Domain.Common;
 using FluentValidation;
 using FluentValidation.Results;
+using Shared.Application;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Auth;
 

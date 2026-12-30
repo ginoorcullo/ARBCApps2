@@ -1,7 +1,7 @@
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Database;
 

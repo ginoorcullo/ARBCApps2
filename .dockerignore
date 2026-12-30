@@ -2,8 +2,9 @@
 # everything: .git, node_modules, specs, test projects, local secrets files.
 #
 # This is a WHITELIST: ignore everything, then let back in only what a Dockerfile copies. A new folder is excluded
-# until someone adds it here on purpose. If an API starts referencing another project (the shared/ libraries come in
-# migration step 3), add its folder below AND copy its .csproj in that Dockerfile's restore step.
+# until someone adds it here on purpose. If an API starts referencing another project, add its folder below AND copy it in
+# that Dockerfile: its .csproj before the restore, its folder before the publish. The shared/ libraries are listed by
+# name, never shared/ as a whole, so their tests and specs stay out.
 
 *
 
@@ -12,6 +13,10 @@
 !apps/conference/Conference.Application/
 !apps/conference/Conference.Infrastructure/
 !apps/conference/Conference.Api/
+!shared/Shared.Domain/
+!shared/Shared.Application/
+!shared/Shared.Infrastructure/
+!shared/Shared.Api/
 
 # Build output and per-user files never belong in an image, even inside the folders above.
 **/bin/

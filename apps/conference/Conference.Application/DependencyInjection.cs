@@ -1,7 +1,7 @@
 using Conference.Application.Auth;
-using Conference.Application.Behaviors;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Application;
 
 namespace Conference.Application;
 

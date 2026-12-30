@@ -1,11 +1,11 @@
 using Conference.Application.Abstractions;
-using Conference.Application.Behaviors;
 using Conference.Application.Questions;
 using Conference.Application.Questions.GetQueue;
 using Conference.Application.Questions.SaveQueueOrder;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
+using Shared.Application;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Questions;
 

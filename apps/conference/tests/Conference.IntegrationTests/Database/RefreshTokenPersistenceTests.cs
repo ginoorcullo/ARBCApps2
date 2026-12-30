@@ -1,10 +1,10 @@
-using Conference.Domain.Common;
 using Conference.Domain.References;
 using Conference.Domain.Users;
 using Conference.Infrastructure.Persistence;
 using Conference.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Database;
 

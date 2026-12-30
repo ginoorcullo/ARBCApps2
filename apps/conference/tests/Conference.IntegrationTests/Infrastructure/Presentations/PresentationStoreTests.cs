@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using Conference.Application.Abstractions;
 using Conference.Application.Presentations;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
 using Conference.Infrastructure.Presentations;
 using Conference.Infrastructure.Presentations.Storage;
 using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.Extensions.Logging.Abstractions;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Infrastructure.Presentations;
 

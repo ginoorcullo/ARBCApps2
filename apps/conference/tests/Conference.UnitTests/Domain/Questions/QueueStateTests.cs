@@ -1,7 +1,7 @@
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Domain.References;
 using Conference.UnitTests.Domain.TestDoubles;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Domain.Questions;
 

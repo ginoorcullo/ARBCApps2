@@ -1,12 +1,12 @@
 using Conference.Api.Authentication;
 using Conference.Api.Contracts.Auth;
-using Conference.Api.Http;
 using Conference.Application.Auth;
 using Conference.Application.Auth.GetCurrentUser;
-using Conference.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Api;
+using Shared.Domain;
 
 namespace Conference.Api.Controllers;
 

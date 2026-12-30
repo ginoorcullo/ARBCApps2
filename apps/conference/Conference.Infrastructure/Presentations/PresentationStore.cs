@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using Conference.Application.Abstractions;
 using Conference.Application.Presentations;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using Conference.Infrastructure.Presentations.Storage;
 using Microsoft.Extensions.Logging;
+using Shared.Domain;
 
 namespace Conference.Infrastructure.Presentations;
 

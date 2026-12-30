@@ -1,6 +1,6 @@
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Domain.Questions;
 

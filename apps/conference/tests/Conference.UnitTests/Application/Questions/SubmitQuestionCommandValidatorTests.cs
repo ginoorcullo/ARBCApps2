@@ -1,7 +1,7 @@
-using Conference.Application.Behaviors;
 using Conference.Application.Questions;
 using Conference.Application.Questions.SubmitQuestion;
-using Conference.Domain.Common;
+using Shared.Application;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Questions;
 

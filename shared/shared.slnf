@@ -1,0 +1,12 @@
+{
+  "solution": {
+    "path": "..\\ARBCApps2.sln",
+    "projects": [
+      "shared\\Shared.Api\\Shared.Api.csproj",
+      "shared\\Shared.Application\\Shared.Application.csproj",
+      "shared\\Shared.Domain\\Shared.Domain.csproj",
+      "shared\\Shared.Infrastructure\\Shared.Infrastructure.csproj",
+      "shared\\tests\\Shared.UnitTests\\Shared.UnitTests.csproj"
+    ]
+  }
+}

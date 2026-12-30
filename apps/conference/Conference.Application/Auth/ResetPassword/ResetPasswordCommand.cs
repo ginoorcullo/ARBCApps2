@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using MediatR;
+using Shared.Domain;
 
 namespace Conference.Application.Auth.ResetPassword;
 

@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.Domain.Questions;
 

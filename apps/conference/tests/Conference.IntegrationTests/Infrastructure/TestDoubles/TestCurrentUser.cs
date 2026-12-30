@@ -1,6 +1,6 @@
 using Conference.Application.Abstractions;
-using Conference.Domain.Common;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Infrastructure.TestDoubles;
 

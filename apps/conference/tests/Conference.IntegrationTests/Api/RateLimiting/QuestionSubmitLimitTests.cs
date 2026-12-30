@@ -6,13 +6,14 @@ using Conference.Application.Auth;
 using Conference.Application.Auth.Login;
 using Conference.Application.Questions;
 using Conference.Application.Questions.SubmitQuestion;
-using Conference.Domain.Common;
 using Conference.Domain.Users;
 using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Shared.Api;
+using Shared.Domain;
 
 namespace Conference.IntegrationTests.Api.RateLimiting;
 

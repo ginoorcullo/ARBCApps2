@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using Conference.Domain.Users;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Domain.Users;
 

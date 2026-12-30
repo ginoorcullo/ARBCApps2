@@ -1,9 +1,9 @@
 using Conference.Application.Questions;
 using Conference.Application.Questions.SubmitQuestion;
 using Conference.UnitTests.Application.Fakes;
-using Conference.Domain.Common;
 using Conference.Domain.Questions;
 using Conference.Domain.References;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Questions;
 

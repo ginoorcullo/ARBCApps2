@@ -12,12 +12,13 @@ using Conference.Application.Presentations.ListPresentations;
 using Conference.Application.Presentations.ListSpeakers;
 using Conference.Application.Presentations.RemovePresentation;
 using Conference.Application.Presentations.StopPresenting;
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Api;
+using Shared.Domain;
 
 namespace Conference.Api.Controllers;
 

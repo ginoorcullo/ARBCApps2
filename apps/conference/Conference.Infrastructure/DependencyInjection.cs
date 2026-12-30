@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Shared.Application;
+using Shared.Infrastructure;
 
 namespace Conference.Infrastructure;
 
@@ -36,17 +38,14 @@ public static class DependencyInjection
         IConfiguration configuration,
         IHostEnvironment environment)
     {
-        // ValidateOnStart runs when the host starts, not when it is built, so `dotnet ef` (which only builds it)
-        // still works without a connection string.
-        services.AddOptions<DatabaseOptions>()
-            .Configure(options => options.ConnectionString = configuration.GetConnectionString("Default"))
-            .ValidateOnStart();
-        services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
+        services.AddDatabaseOptions(configuration);
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<ISecretGenerator, Sha256SecretGenerator>();
         services.AddSingleton<ISecurityEventLog, LoggerSecurityEventLog>();
+        // The audit step only needs the user's ID, so it gets the same object under a smaller interface.
+        services.AddScoped<IAuditUser>(serviceProvider => serviceProvider.GetRequiredService<ICurrentUser>());
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();

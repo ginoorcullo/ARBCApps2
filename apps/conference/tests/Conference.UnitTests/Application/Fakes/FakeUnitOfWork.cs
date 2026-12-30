@@ -1,5 +1,5 @@
 using Conference.Application.Abstractions.Persistence;
-using Conference.Domain.Common;
+using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Fakes;
 

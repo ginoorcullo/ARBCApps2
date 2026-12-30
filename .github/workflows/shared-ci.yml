@@ -1,0 +1,141 @@
+# Shared CI: build and test the shared .NET libraries, once per PR however many APIs use them. Each API's own CI also runs
+# for changes under shared/, so a shared change that breaks an API can't be merged.
+# Contract: shared/specs/001-common-libraries/contracts/workflows.md
+#
+# The job names "Shared – detect changes" and "Shared – build and test" are required status checks in main's ruleset.
+# Renaming one means updating the ruleset and the contract too.
+
+name: Shared CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Deliberately no paths filter: a required check of a workflow skipped by its paths stays pending and blocks the PR
+  # forever. A JOB skipped by `if:` counts as passed, so the changes job below decides instead. Also no
+  # workflow_dispatch, and no pull_request_target (it would expose secrets to fork PRs).
+
+# Least privilege: the token can only read the repo. No job asks for more, and no job uses a secret.
+permissions:
+  contents: read
+
+# PR runs share one group per PR number, so a new push cancels the older run of that PR.
+# Each push run gets its own group (run_id), so every merge gets a complete run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  changes:
+    name: "Shared – detect changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shared: ${{ steps.diff.outputs.shared }}
+    steps:
+      # Full history, so the base commit is there to compare with.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # The same step as in conference-ci.yml, with its own list of paths.
+      - name: Compare changed files
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"; head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"; head="$GITHUB_SHA"
+          fi
+
+          # A new branch or a force push has no usable base: run everything rather than guess.
+          if ! git cat-file -e "${base}^{commit}" 2> /dev/null; then
+            echo "No base commit to compare with; treating the shared libraries as changed."
+            echo "shared=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A PR is compared from where it left main (three dots), so newer commits on main don't count as its changes.
+          range="${base}..${head}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then range="${base}...${head}"; fi
+
+          # --no-renames lists both sides of a move, so moving a file OUT of shared/ counts too.
+          files=$(git diff --name-only --no-renames "$range")
+          echo "Changed files:"
+          echo "$files"
+
+          shared=false
+          while IFS= read -r file; do
+            case "$file" in
+              shared/*|global.json|ARBCApps2.sln|.github/workflows/shared-*.yml|.github/scripts/*)
+                shared=true
+                break
+                ;;
+            esac
+          done <<< "$files"
+
+          echo "shared=${shared}" | tee -a "$GITHUB_OUTPUT"
+
+  # No Docker: none of the shared tests start a container.
+  build-and-test:
+    name: "Shared – build and test"
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-shared-${{ hashFiles('shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-shared-
+
+      - name: Restore
+        run: dotnet restore shared/shared.slnf
+
+      - name: Build
+        run: dotnet build shared/shared.slnf -c Release --no-restore
+
+      - name: Unit tests
+        run: >
+          dotnet test shared/tests/Shared.UnitTests -c Release --no-build
+          --logger "trx;LogFilePrefix=shared"
+          --results-directory TestResults
+
+      - name: Test summary
+        if: always()
+        shell: pwsh
+        run: ./.github/scripts/Write-TestSummary.ps1 -ResultsDirectory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn

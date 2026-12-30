@@ -1,5 +1,5 @@
-using Conference.Domain.Common;
 using Conference.Domain.Presentations;
+using Shared.Domain;
 using static Conference.UnitTests.Domain.Presentations.PresentationTestData;
 
 namespace Conference.UnitTests.Domain.Presentations;

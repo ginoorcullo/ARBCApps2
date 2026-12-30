@@ -161,4 +161,5 @@ six test questions behind, and briefly switches the display.
 - **Earlier features:** specs 001–019 stay in that repository's `specs/` folder, which is read-only for this purpose.
   Code comments that mention "feature 0NN", or a path such as `documentation/r2-setup.md` or
   `ai-context/pending-todo.md`, refer to files there. The hub's own numbering starts again at 001.
-- **Until cutover:** the old repository takes urgent fixes only, and each fix is copied here within one week.
+- **Until cutover:** the old repository takes urgent fixes only, and each fix is copied here within one week. A fix to code
+  that has moved to `shared/` goes there instead ([shared/README.md](../../shared/README.md) lists what moved).
