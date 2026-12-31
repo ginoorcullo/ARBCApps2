@@ -247,7 +247,8 @@ Conference to their testing services and run the role walkthrough.
   signed out. After a leak, everything signed with the old one must stop working at once.
 - **Slow first sign-in**: on the free hosting tier, a service that was idle takes a while to wake up. The first sign-in may
   be slow, but it must not fail because of that.
-- **Live updates**: an open live connection in Conference keeps working as it does today when the session renews.
+- **Live updates**: an open live connection in Conference must not outlive the proof of sign-in it was opened with, or someone
+  who was shut out would keep receiving updates. It closes at that moment, and connects again with the renewed one.
 - **Records of old sessions**: used renewals must be kept until their session's 7 days are over, because they are how a
   copied one is noticed. After that they serve no purpose.
 
@@ -343,8 +344,8 @@ Conference to their testing services and run the role walkthrough.
 - **FR-040**: Records of sessions that ended by passing their 7 days MUST be removed regularly without anyone having to do
   it. Records of sessions whose 7 days aren't over MUST be kept, including used renewals.
 - **FR-041**: Identity MUST record sign-ins, failed sign-ins, lockouts, copied renewals, password changes and resets,
-  reset codes created by a hub admin, and changes to accounts and roles, with who did it. These records MUST NOT contain passwords, codes or proof of sign-in. The only exception is the code in a developer's
-  console log (FR-018).
+  reset codes created by a hub admin, and changes to accounts and roles, with who did it. These records MUST NOT contain
+  passwords, codes or proof of sign-in. The only exception is the code in a developer's console log (FR-018).
 - **FR-042**: Every account and role MUST show who created and last changed it, and when.
 - **FR-043**: Identity MUST have its own data that no app reads, its own automatic checks, and its own release tag. Its
   database changes MUST NOT run when it starts.
@@ -397,8 +398,8 @@ Conference to their testing services and run the role walkthrough.
 - **The hub admin hands a reset code over in a safe way**, for example in person or by phone, after making sure who is asking.
 - **Turning an account off is new.** Conference can't do it today. It is included because one account now opens several
   apps, so shutting someone out must be a single step.
-- **Conference must ask identity for speaker names**, so the speaker list and starting an upload fail with a clear message
-  while identity can't be reached. Everything else in Conference keeps working.
+- **Conference must ask identity for speaker names**, so the speaker list and an Admin's upload for a speaker fail with a clear
+  message while identity can't be reached. Everything else in Conference keeps working, including a speaker's own upload.
 - **Copying account data once is a task done by the owner**, not one app reading another app's data. That is how it fits the
   constitution's rule on app independence.
 - The identity service uses the shared code from step 3 and Conference's existing sign-in code as its starting point.
