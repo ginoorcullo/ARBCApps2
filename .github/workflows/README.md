@@ -11,8 +11,8 @@ changed and skips its jobs when none of them affect its code.
 
 Required checks on `main`: `Conference – detect changes`, `Conference – build and test`, `Conference – API container`,
 `Shared – detect changes` and `Shared – build and test`. Renaming one of these jobs means updating the branch ruleset too.
-The owner adds the two `Shared –` checks to the ruleset after the PR that adds `shared-ci.yml` is merged; before that, they
-would block every other open PR.
+Add a new workflow's checks to the ruleset only after the PR that adds it is merged; before that, they would block every
+other open PR.
 
 Use a job-level `if:` rather than a workflow-level `paths:` filter for required checks: a skipped job counts as
 passed, but a workflow skipped by its paths leaves the check pending and blocks the PR.
