@@ -138,7 +138,7 @@ These tests describe code that already exists, so they pass at once. T040 checks
 - [X] T045 [P] Update `CONF/README.md`: until cutover, a fix copied from the old repository goes to `shared/` when its code has moved there
 - [X] T046 [P] Update `README.md` (Status), `documentation/architecture.md` (migration step 3, with a link to this spec) and `documentation/todo.md` (tick step 3's finished items; the release item stays open)
 - [X] T047 Run quickstart steps 1 to 5 from a clean build. Check the full diff for secrets and for changed assertions (`git diff main -M`). Go through every match of the app wording search in quickstart step 5 (FR-008), and confirm its last check: same packages as `main`, and no `appsettings` change (FR-010, SC-007)
-- [ ] T048 Commit the docs. OWNER: approve the push and the PR to `main`, which links this spec folder. On the PR, both `Shared –` checks and all `Conference –` checks run and pass within 15 minutes (SC-005)
+- [X] T048 Commit the docs. OWNER: approve the push and the PR to `main`, which links this spec folder. On the PR, both `Shared –` checks and all `Conference –` checks run and pass within 15 minutes (SC-005)
 
 ---
 
@@ -146,10 +146,10 @@ These tests describe code that already exists, so they pass at once. T040 checks
 
 **Purpose**: the parts of Story 2 that need the code on `main`
 
-- [ ] T049 [US2] OWNER: merge the PR, then add `Shared – detect changes` and `Shared – build and test` to the required checks in the "Protect main" ruleset (quickstart step 6)
-- [ ] T050 [US2] OWNER: approve the release tag `conference-migrate-<date>` on the merge commit (quickstart step 7). Expect: 0 migrations applied, and `/health` reports that commit
-- [ ] T051 [US2] OWNER: run `CONF/tools/Test-Walkthrough.ps1` against the testing service (quickstart step 8). Expect `0 failed`. If anything fails, tag the previous `main` commit and report
-- [ ] T052 [US2] Open a follow-up PR that changes only `documentation/todo.md` and `documentation/architecture.md` (step 3 done, with the release date) and `.github/workflows/README.md` (remove the note that the owner still has to add the `Shared –` checks). Check that the shared and Conference test jobs are skipped. Then add a commit that ticks T049 to T052 in `shared/specs/001-common-libraries/tasks.md`, and check that both sets of jobs now run and pass: this is a change under `shared/` with none in Conference
+- [X] T049 [US2] OWNER: merge the PR, then add `Shared – detect changes` and `Shared – build and test` to the required checks in the "Protect main" ruleset (quickstart step 6)
+- [X] T050 [US2] OWNER: approve the release tag `conference-migrate-<date>` on the merge commit (quickstart step 7). Expect: 0 migrations applied, and `/health` reports that commit
+- [X] T051 [US2] OWNER: run `CONF/tools/Test-Walkthrough.ps1` against the testing service (quickstart step 8). Expect `0 failed`. If anything fails, tag the previous `main` commit and report
+- [X] T052 [US2] Open a follow-up PR that changes only `documentation/todo.md` and `documentation/architecture.md` (step 3 done, with the release date) and `.github/workflows/README.md` (remove the note that the owner still has to add the `Shared –` checks). Check that the shared and Conference test jobs are skipped. Then add a commit that ticks T049 to T052 in `shared/specs/001-common-libraries/tasks.md`, and check that both sets of jobs now run and pass: this is a change under `shared/` with none in Conference
 
 ---
 
