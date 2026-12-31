@@ -10,7 +10,6 @@ using Conference.Domain.References;
 using Conference.Infrastructure;
 using Conference.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
@@ -170,17 +169,7 @@ app.MapControllers();
 // WebSockets only: clients skip negotiation, so the browser sends no HTTP request here and needs no CORS (research R1).
 app.MapHub<QuestionsHub>(LiveUpdatesSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
 app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
-// X-App-Commit: a conference-migrate-* release waits until this shows the tagged commit, which proves
-// the new version is serving (feature 011 research R4). The body stays "Healthy".
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = (context, report) =>
-    {
-        context.Response.Headers["X-App-Commit"] = appCommit;
-        context.Response.ContentType = "text/plain";
-        return context.Response.WriteAsync(report.Status.ToString(), context.RequestAborted);
-    },
-}).AllowAnonymous();
+app.MapHealthWithCommit();
 
 await app.RunAsync();
 return 0;

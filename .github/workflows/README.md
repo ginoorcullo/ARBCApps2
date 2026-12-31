@@ -17,6 +17,15 @@ other open PR.
 Use a job-level `if:` rather than a workflow-level `paths:` filter for required checks: a skipped job counts as
 passed, but a workflow skipped by its paths leaves the check pending and blocks the PR.
 
+The "detect changes" job of every CI workflow calls [detect-changes.sh](../scripts/detect-changes.sh) with its own list of
+paths, and the other jobs run only when a changed file matches one. Quote each path in the workflow. When there is nothing to
+compare with, such as on a new branch, everything runs. Shared CI runs the script's tests; to run them yourself, on Windows in
+Git Bash:
+
+```bash
+bash .github/scripts/detect-changes.tests.sh
+```
+
 Still to come: web (`web/`, `packages/`), identity, and a CI and migrate workflow for each new app.
 
 See `ai-context/hosting.md`.

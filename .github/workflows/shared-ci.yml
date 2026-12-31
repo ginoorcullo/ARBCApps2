@@ -48,7 +48,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The same step as in conference-ci.yml, with its own list of paths.
       - name: Compare changed files
         id: diff
         env:
@@ -56,40 +55,14 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
+        # The quotes matter: without them, the shell replaces a pattern with the files that match it.
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            base="$PR_BASE"; head="$PR_HEAD"
-          else
-            base="$PUSH_BEFORE"; head="$GITHUB_SHA"
-          fi
-
-          # A new branch or a force push has no usable base: run everything rather than guess.
-          if ! git cat-file -e "${base}^{commit}" 2> /dev/null; then
-            echo "No base commit to compare with; treating the shared libraries as changed."
-            echo "shared=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # A PR is compared from where it left main (three dots), so newer commits on main don't count as its changes.
-          range="${base}..${head}"
-          if [ "$EVENT_NAME" = "pull_request" ]; then range="${base}...${head}"; fi
-
-          # --no-renames lists both sides of a move, so moving a file OUT of shared/ counts too.
-          files=$(git diff --name-only --no-renames "$range")
-          echo "Changed files:"
-          echo "$files"
-
-          shared=false
-          while IFS= read -r file; do
-            case "$file" in
-              shared/*|global.json|ARBCApps2.sln|.github/workflows/shared-*.yml|.github/scripts/*)
-                shared=true
-                break
-                ;;
-            esac
-          done <<< "$files"
-
-          echo "shared=${shared}" | tee -a "$GITHUB_OUTPUT"
+          bash .github/scripts/detect-changes.sh shared \
+            'shared/*' \
+            'global.json' \
+            'ARBCApps2.sln' \
+            '.github/workflows/shared-*.yml' \
+            '.github/scripts/*'
 
   # No Docker: none of the shared tests start a container.
   build-and-test:
@@ -101,6 +74,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # Here because every change to the script runs this job, and first because it takes only seconds.
+      - name: Test the change detection script
+        run: bash .github/scripts/detect-changes.tests.sh
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v5
