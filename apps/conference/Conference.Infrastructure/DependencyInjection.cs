@@ -77,11 +77,7 @@ public static class DependencyInjection
         services.AddDbContext<ConferenceDbContext>((serviceProvider, options) => options
             .UseNpgsql(
                 serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString,
-                // Neon scales to zero; the first connection after idle can fail while compute wakes up (FR-035).
-                npgsql => npgsql.EnableRetryOnFailure(
-                    maxRetryCount: 5,
-                    maxRetryDelay: TimeSpan.FromSeconds(10),
-                    errorCodesToAdd: null))
+                npgsql => npgsql.EnableNeonRetry())
             .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
 
         return services;
