@@ -16,21 +16,21 @@ Last reviewed: 2026-12-31.
 | 1 | Fresh repo, standards, Spec Kit | Done |
 | 2 | Conference back end in `apps/conference/` | Done ([spec](../apps/conference/specs/001-move-to-hub/spec.md)); runs for testing only |
 | 3 | Shared libraries in `shared/` | Done ([spec](../shared/specs/001-common-libraries/spec.md)); released to the testing service on 2026-12-31 |
-| 4 | Sign-in moves to `identity/` | **Next**, starting with two decisions |
+| 4 | Sign-in moves to `identity/` | **In progress** ([spec](../identity/specs/001-identity-api/spec.md)) |
 | 5 | Web app, Conference pages, cutover | Not started |
 | 6 | Other apps, one at a time | Not started |
 | 7 | Retire the old ARBCApps repo | Not started |
 
-## Before step 4 (now)
+## Before step 4
 
-- [ ] Routine maintenance: redeploy the old Conference API from its latest commit, so its image is rebuilt on the current .NET base image. A restart doesn't rebuild it.
+- [x] Routine maintenance: redeploy the old Conference API from its latest commit, so its image is rebuilt on the current .NET base image. A restart doesn't rebuild it.
 
-## Step 4: identity
+## Step 4: identity (now)
 
 Decide first:
 
-- [ ] Are users the same people across all apps, or separate groups? This shapes the user and role design.
-- [ ] How do existing Conference users move to identity? This data migration needs its own plan.
+- [x] Are users the same people across all apps, or separate groups? The same people: one account each, with a role per app.
+- [x] How do existing Conference users move to identity? One copy that keeps their IDs and passwords; everyone signs in again once. Rehearsed in this step, done for real at cutover.
 
 Then build:
 
@@ -76,4 +76,5 @@ Then, each with its own spec:
 - [ ] Move the hub's database to its own Neon project. Today Conference uses a branch in the existing project.
 - [ ] Copy the old Conference specs (001–019) into this repo. Check them for secrets and private details first, because the old repo is private.
 - [ ] Register a custom domain with a subdomain for the web app, the APIs and media
+- [ ] Send password reset codes by email. Until then a hub admin hands the code over. Needs an email provider, and ideally the custom domain first.
 - [ ] Update `actions/cache@v4` and `actions/upload-artifact@v4` in the three workflows to versions that don't run on the deprecated Node 20
