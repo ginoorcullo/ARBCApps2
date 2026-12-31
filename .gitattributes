@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Bash can't run a script with Windows line endings, so these keep LF on Windows too.
+*.sh text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #
