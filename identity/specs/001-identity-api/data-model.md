@@ -77,7 +77,7 @@ hour (FR-018). Who created it is in `CreatedBy`.
 | Names, email and username: required, trimmed, length | `User.Create` |
 | Five failures lock the account for 15 minutes | `User.RecordFailedSignIn` |
 | Only a role that exists for the app can be given; giving a second one replaces the first | `User.GiveRole(AppRole)` |
-| An account that is off can't sign in, renew, or get a reset code | `User.CanSignIn(now)`, checked by the handlers |
+| An account that is off can't sign in, renew, or get a reset code. A lockout blocks signing in, but not renewing, as today | `User.CanSignIn(now)` and `User.IsActive`, checked by the handlers |
 | The last hub admin whose account is on can't be turned off or lose the role | `HubAdminRule`, with the count from the repository and `App.Version` |
 | A refresh token works once; a second use ends the session | `RefreshToken.Use`, refresh handler |
 | A reset code works once, for 30 minutes | `PasswordResetCode.Use` |

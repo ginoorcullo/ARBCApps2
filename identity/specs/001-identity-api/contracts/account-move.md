@@ -22,6 +22,7 @@ Nobody becomes a hub admin.
 - **An ID that is already in identity is skipped**, whatever has changed on either side.
 - **Stops without changing anything when** an account to add has an email or username that identity already uses for a
   different ID, or an access level that isn't in the list above. It names the account IDs and the reason.
+- **Stops too when** fewer or more accounts arrive than were counted just before, so a broken connection can't move half of them.
 - **Prints only** the counts `read`, `added` and `skipped`, or the reason it stopped. Never passwords or hashes.
 
 ## Checks before it starts

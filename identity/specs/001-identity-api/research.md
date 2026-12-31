@@ -89,7 +89,7 @@ service signs in with its own limited role:
 | --- | --- | --- |
 | The branch's existing role | The migrate workflows and the owner's scripts | Everything |
 | `identity_app` (new) | Identity on Render | Read and write identity's rows. Can't open Conference's database |
-| `conference_app` (new) | Conference on Render | Read and write questions and statuses. Can't open identity's database, nor read Conference's old user tables |
+| `conference_app` (new) | Conference on Render | Read and write questions, and read their statuses. Can't open identity's database, nor read Conference's old user tables |
 
 **Rationale**: FR-037 says neither service may be able to read the other's data. Roles made in Neon's console can read every
 database in the project, and that can't be taken away
