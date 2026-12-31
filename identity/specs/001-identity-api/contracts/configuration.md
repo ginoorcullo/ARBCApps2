@@ -30,7 +30,7 @@ shows a secret.
 | Setting | Change |
 | --- | --- |
 | `HubToken:Issuer`, `HubToken:PublicKeys` | New, as above |
-| `Identity:BaseUrl` | New, required: identity's address. Must be `https` outside Development |
+| `Identity:BaseUrl` | New, required: identity's address. Must be `https` outside Development. The local address is in `appsettings.Development.json` |
 | `Auth:*` | Removed. Delete `Auth__SigningKey` on Render only when going back is no longer needed (quickstart step 8) |
 | `ConnectionStrings:Default` | On Render, switches to role `conference_app` after the walkthrough has passed |
 

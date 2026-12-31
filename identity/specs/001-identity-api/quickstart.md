@@ -78,7 +78,8 @@ One stage at a time. Never paste a connection string, password or private key in
 4. **Render**: create a free web service from the repository with Dockerfile `identity/Identity.Api/Dockerfile`, auto-deploy
    off and health check `/health`. Fill in the settings from [contracts/configuration.md](contracts/configuration.md).
 5. **GitHub**: create the environment `identity-hub` for tags `identity-migrate-*`, with its two secrets and one variable.
-6. **Required checks**: add the three `Identity –` checks to the ruleset.
+6. **Required checks**: see that the three `Identity –` checks are in the ruleset. They were added when `identity/sign-in` was
+   merged.
 
 ## 7. Release identity and move the accounts
 

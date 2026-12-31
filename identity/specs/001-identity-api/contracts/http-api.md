@@ -49,7 +49,7 @@ An account in these answers is `/me` plus `isActive`. It never contains the pass
 | `Accounts.UnknownRole` | 400 | The app doesn't exist or doesn't have that role |
 | `Accounts.LastHubAdmin` | 409 | The change would leave no hub admin whose account is on |
 | `Accounts.TurnedOff` | 409 | A reset code for an account that is off |
-| `Accounts.ChangedByOthers` | 409 | Two hub admins changed hub admins at the same moment |
+| `Accounts.ChangedByOthers` | 409 | Two hub admins changed hub admins, or the same person's role, at the same moment |
 
 ## Identity: people in an app
 
@@ -57,7 +57,7 @@ An account in these answers is `/me` plus `isActive`. It never contains the pass
 | --- | --- | --- | --- |
 | GET | `/api/identity/apps/{app}/people?role={role}` | Anyone with a role in `{app}` | 200 `[{ "id", "firstName", "lastName" }]`, sorted by last then first name. 403 without a role in that app |
 
-`role` is required. Accounts that are off are left out.
+`role` is required, and one the app doesn't have gives 400 `Accounts.UnknownRole`. Accounts that are off are left out.
 
 ## Identity: health
 

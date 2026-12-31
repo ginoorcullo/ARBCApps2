@@ -34,7 +34,7 @@ Decide first:
 
 Then build:
 
-- [ ] Write the spec, plan and tasks in `identity/specs/`
+- [x] Write the spec, plan and tasks in `identity/specs/`
 - [ ] Identity API: sign-in, refresh tokens, lockout, password reset, user management, roles per app
 - [ ] Sign tokens with a private key (RS256)
 - [ ] Shared JWT validation setup in `shared/`; Conference only validates tokens and no longer issues them. Today it checks them with a shared secret (HS256).
