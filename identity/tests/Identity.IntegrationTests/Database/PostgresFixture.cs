@@ -1,5 +1,6 @@
 using Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace Identity.IntegrationTests.Database;
@@ -13,10 +14,28 @@ public sealed class PostgresFixture
 {
     private static PostgreSqlContainer? _container;
 
+    /// <summary>The running container, for tests that run a program inside it.</summary>
+    /// <exception cref="InvalidOperationException">The fixture has not started.</exception>
+    public static PostgreSqlContainer Container =>
+        _container ?? throw new InvalidOperationException("PostgresFixture has not started.");
+
     /// <summary>The connection string of the running container.</summary>
     /// <exception cref="InvalidOperationException">The fixture has not started.</exception>
-    public static string ConnectionString =>
-        _container?.GetConnectionString() ?? throw new InvalidOperationException("PostgresFixture has not started.");
+    public static string ConnectionString => Container.GetConnectionString();
+
+    /// <summary>
+    /// Creates an empty database in the container, for tests whose changes can't be rolled back. Other tests don't see it.
+    /// </summary>
+    /// <param name="name">Its name: lowercase letters and <c>_</c>, and used by no other test class.</param>
+    /// <returns>Its connection string.</returns>
+    public static async Task<string> CreateDatabaseAsync(string name)
+    {
+        await using NpgsqlConnection connection = new(ConnectionString);
+        await connection.OpenAsync(CancellationToken.None);
+        await using NpgsqlCommand command = new($"CREATE DATABASE {name}", connection);
+        await command.ExecuteNonQueryAsync(CancellationToken.None);
+        return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = name }.ConnectionString;
+    }
 
     /// <summary>Starts the container and migrates the database.</summary>
     [OneTimeSetUp]

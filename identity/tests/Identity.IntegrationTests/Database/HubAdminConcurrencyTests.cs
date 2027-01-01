@@ -9,7 +9,6 @@ using Identity.Infrastructure.Security;
 using Identity.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Npgsql;
 using Shared.Domain;
 using Shared.Infrastructure;
 
@@ -25,8 +24,6 @@ namespace Identity.IntegrationTests.Database;
 /// </remarks>
 public class HubAdminConcurrencyTests
 {
-    private const string DatabaseName = "hub_admin_concurrency";
-
     private readonly CapturingLogger<LoggerSecurityEventLog> _logger = new();
     private string _connectionString = string.Empty; // Set in CreateDatabaseAsync before any test runs.
 
@@ -43,14 +40,7 @@ public class HubAdminConcurrencyTests
     [OneTimeSetUp]
     public async Task CreateDatabaseAsync()
     {
-        await using (NpgsqlConnection connection = new(PostgresFixture.ConnectionString))
-        {
-            await connection.OpenAsync(CancellationToken.None);
-            await using NpgsqlCommand command = new($"CREATE DATABASE {DatabaseName}", connection);
-            await command.ExecuteNonQueryAsync(CancellationToken.None);
-        }
-
-        _connectionString = new NpgsqlConnectionStringBuilder(PostgresFixture.ConnectionString) { Database = DatabaseName }.ConnectionString;
+        _connectionString = await PostgresFixture.CreateDatabaseAsync("hub_admin_concurrency");
         await using IdentityDbContext context = NewContext(SystemIdentity.Id);
         await context.Database.MigrateAsync(CancellationToken.None);
     }

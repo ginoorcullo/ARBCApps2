@@ -9,8 +9,8 @@
 | From Conference | To identity |
 | --- | --- |
 | `User.Id`, names, `Email`, `Username`, audit columns | The same, unchanged |
-| `UserDetails.Password` | `UserDetails.Password`, unchanged |
-| `AccessId` 1 Admin, 2 Host, 4 CoHost, 5 Speaker | Role `Admin`, `Host`, `CoHost` or `Speaker` in `conference` |
+| `UserDetails.Password`, audit columns | The same, unchanged |
+| `AccessId` 1 Admin, 2 Host, 4 CoHost, 5 Speaker | Role `Admin`, `Host`, `CoHost` or `Speaker` in `conference`, with the account's audit values |
 | `AccessId` 3 Guest | No role |
 | Failed attempts, lockout, sessions, reset codes | Not copied. Every account starts on and unlocked |
 
@@ -21,7 +21,7 @@ Nobody becomes a hub admin.
 - **One transaction.** Any problem cancels everything.
 - **An ID that is already in identity is skipped**, whatever has changed on either side.
 - **Stops without changing anything when** an account to add has an email or username that identity already uses for a
-  different ID, or an access level that isn't in the list above. It names the account IDs and the reason.
+  different ID, an access level that isn't in the list above, or no password. It names the account IDs and the reason.
 - **Stops too when** fewer or more accounts arrive than were counted just before, so a broken connection can't move half of them.
 - **Prints only** the counts `read`, `added` and `skipped`, or the reason it stopped. Never passwords or hashes.
 

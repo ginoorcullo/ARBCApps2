@@ -26,4 +26,10 @@
     <ProjectReference Include="..\..\Identity.Api\Identity.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The same files that the owner's scripts run, so the tests check those and not a copy. -->
+    <None Include="..\..\tools\*.sql" LinkBase="tools" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Database\*.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
