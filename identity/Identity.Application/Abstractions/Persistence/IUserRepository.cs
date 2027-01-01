@@ -37,6 +37,12 @@ public interface IUserRepository
     /// <returns><see langword="true"/> when at least one hub admin exists.</returns>
     Task<bool> AnyHubAdminAsync(CancellationToken cancellationToken);
 
+    /// <summary>How many hub admins whose account is turned on there are, apart from one.</summary>
+    /// <param name="userId">The one who isn't counted.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The number of others.</returns>
+    Task<int> CountOtherActiveHubAdminsAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Whether an account already uses this email, ignoring letter case.</summary>
     /// <param name="email">The email, already trimmed.</param>
     /// <param name="cancellationToken">Cancels the query.</param>

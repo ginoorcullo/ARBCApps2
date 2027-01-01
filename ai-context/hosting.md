@@ -19,6 +19,13 @@ Applies to how the database, APIs, web app and files are hosted and deployed.
 ## Database (Neon)
 
 - Each app and identity own their schemas. No app reads another app's tables.
+- Identity has its own database, `identity`, on the same Neon branch as Conference's.
+- **Each service signs in with its own limited role** (`identity_app`, `conference_app`). It reads and writes its own rows, can't
+  open the other service's database, and can't create, change or drop a table. Make these roles with SQL
+  (`identity/tools/Initialize-IdentityDatabase.ps1`), never in Neon's console: a role made there can read every database of the
+  project. Conference switches to `conference_app` at the end of step 4.
+- **Migrations use the role that owns the database**, the branch's own role. Always the same one: the limited roles only get
+  rights to new tables that this role creates. Its connection string is a GitHub secret and is never set on Render.
 - Keep EF Core's default naming (PascalCase tables and columns). Quote identifiers when writing raw SQL.
 - Neon requires TLS. Hosted APIs use `SSL Mode=VerifyFull;Channel Binding=Require`, which encrypts and also checks that the server is really Neon. `SSL Mode=Require` only encrypts; it is the least an API may accept at startup.
 - Running APIs use Neon's **pooled** connection string (`-pooler` host). Migrations use the **direct** (non-pooled) connection string.
@@ -35,10 +42,11 @@ Each deployable watches its own folder on `main`; nothing deploys from other bra
 | Web app (Cloudflare) | Changes in `web/` or `packages/` | Workers Builds connected to the repo, root directory `web/`, build watch paths limited to `web/` and `packages/` |
 | Identity API (Render) | Changes in `identity/` or `shared/` | Auto-deploy off; deploy hook called from CI |
 | App API (Render) | Changes in `apps/<app>/` or `shared/` | Auto-deploy off; deploy hook called from CI |
-| Migrations, per app | A tag such as `conference-migrate-*` or `identity-migrate-*` | One workflow per app: apply the idempotent script to Neon's direct connection, then trigger that API's deploy |
+| Migrations, per app | A tag such as `conference-migrate-*` or `identity-migrate-*` | One short workflow per app, which calls `release-api.yml`: apply the idempotent script to Neon's direct connection, then trigger that API's deploy and wait until it is live |
 
 - CI builds and tests only the parts a PR touches (path filters); a change under `shared/` runs every API's tests.
 - CI produces each app's idempotent migration script (`dotnet ef migrations script --idempotent`) for review; it never touches Neon.
+- When a release changes both identity and an app, release identity first.
 - Because the repo is public, GitHub environments with required reviewers are available and can gate the migrate workflows in addition to the tag.
 
 ## APIs (Render)

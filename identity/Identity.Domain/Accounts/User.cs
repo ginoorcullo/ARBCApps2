@@ -134,10 +134,28 @@ public sealed class User : AuditableEntity
         }
     }
 
+    /// <summary>Takes away the person's role in one app, and with it their access to that app.</summary>
+    /// <param name="appCode">The app's code, for example <c>conference</c>.</param>
+    /// <returns>Whether they had a role there.</returns>
+    public bool RemoveRole(string appCode) => FindRole(appCode) is UserAppRole role && _roles.Remove(role);
+
     /// <summary>The person's role in one app.</summary>
     /// <param name="appCode">The app's code, for example <c>conference</c>.</param>
     /// <returns>The role's name, or <see langword="null"/> when they have none, which means no access to that app.</returns>
     public string? RoleIn(string appCode) => FindRole(appCode)?.RoleName;
+
+    /// <summary>Whether the person has the role of hub admin. Their account may still be turned off.</summary>
+    public bool IsHubAdmin => RoleIn(App.HubCode) == AppRole.HubAdmin;
+
+    /// <summary>Turns the account off. It keeps its roles, for when it is turned on again.</summary>
+    /// <remarks>
+    /// The caller also ends the sessions and cancels the reset codes, because those are stored apart from the account. For
+    /// a hub admin, <see cref="HubAdminRule"/> comes first.
+    /// </remarks>
+    public void TurnOff() => IsActive = false;
+
+    /// <summary>Turns the account on, with the roles it had.</summary>
+    public void TurnOn() => IsActive = true;
 
     /// <summary>Whether the person may sign in at <paramref name="now"/>: the account is turned on and not locked.</summary>
     /// <param name="now">The current time.</param>

@@ -9,8 +9,8 @@
 | From Conference | To identity |
 | --- | --- |
 | `User.Id`, names, `Email`, `Username`, audit columns | The same, unchanged |
-| `UserDetails.Password` | `UserDetails.Password`, unchanged |
-| `AccessId` 1 Admin, 2 Host, 4 CoHost, 5 Speaker | Role `Admin`, `Host`, `CoHost` or `Speaker` in `conference` |
+| `UserDetails.Password`, audit columns | The same, unchanged |
+| `AccessId` 1 Admin, 2 Host, 4 CoHost, 5 Speaker | Role `Admin`, `Host`, `CoHost` or `Speaker` in `conference`, with the account's audit values |
 | `AccessId` 3 Guest | No role |
 | Failed attempts, lockout, sessions, reset codes | Not copied. Every account starts on and unlocked |
 
@@ -21,7 +21,7 @@ Nobody becomes a hub admin.
 - **One transaction.** Any problem cancels everything.
 - **An ID that is already in identity is skipped**, whatever has changed on either side.
 - **Stops without changing anything when** an account to add has an email or username that identity already uses for a
-  different ID, or an access level that isn't in the list above. It names the account IDs and the reason.
+  different ID, an access level that isn't in the list above, or no password. It names the account IDs and the reason.
 - **Stops too when** fewer or more accounts arrive than were counted just before, so a broken connection can't move half of them.
 - **Prints only** the counts `read`, `added` and `skipped`, or the reason it stopped. Never passwords or hashes.
 
@@ -38,7 +38,8 @@ The script takes both connection strings from the clipboard, never prints them, 
 
 1. `read` equals `added` + `skipped`, and equals the number of accounts in Conference.
 2. The script compares both sides again and reports the number of accounts whose ID, name, email, username, role or password
-   differs. After a first move, it must be 0.
+   differs. After a first move, it must be 0. After a later one, it also lists skipped accounts that someone changed in the
+   meantime, which is fine. An account that was just added and differs is an error.
 3. Someone whose password the team knows signs in to identity with it.
 
 ## At cutover (step 5)

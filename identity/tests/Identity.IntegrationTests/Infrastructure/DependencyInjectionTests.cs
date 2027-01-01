@@ -65,6 +65,7 @@ public class DependencyInjectionTests
     [TestCase(typeof(IPasswordResetCodeRepository))]
     [TestCase(typeof(IAppRepository))]
     [TestCase(typeof(IAccountQueries))]
+    [TestCase(typeof(IAppQueries))]
     [TestCase(typeof(IUnitOfWork))]
     [TestCase(typeof(IPasswordHasher))]
     [TestCase(typeof(ISecretGenerator))]

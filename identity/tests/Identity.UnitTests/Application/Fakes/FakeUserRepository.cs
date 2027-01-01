@@ -1,6 +1,5 @@
 using Identity.Application.Abstractions.Persistence;
 using Identity.Domain.Accounts;
-using Identity.Domain.Apps;
 
 namespace Identity.UnitTests.Application.Fakes;
 
@@ -30,7 +29,11 @@ public sealed class FakeUserRepository : IUserRepository
 
     /// <inheritdoc />
     public Task<bool> AnyHubAdminAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Users.Any(user => user.RoleIn(App.HubCode) == AppRole.HubAdmin));
+        Task.FromResult(Users.Any(user => user.IsHubAdmin));
+
+    /// <inheritdoc />
+    public Task<int> CountOtherActiveHubAdminsAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.Count(user => user.Id != userId && user.IsActive && user.IsHubAdmin));
 
     /// <inheritdoc />
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>

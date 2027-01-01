@@ -1,0 +1,45 @@
+# Identity migrate and deploy: applies the committed EF Core migrations to Neon, deploys the API on Render, and waits
+# until that exact commit is live. The steps are in release-api.yml, which every API uses.
+# How to release: identity/README.md.
+# Contract: identity/specs/001-identity-api/contracts/workflows.md
+#
+#   git tag identity-migrate-2027-01-15 <commit on main>
+#   git push origin identity-migrate-2027-01-15
+#
+# Review the identity-migration-script artifact of that commit's CI run first. The tag must point to a commit on main, or
+# the run fails before touching Neon. Each tag is a permanent record of what was migrated and deployed.
+#
+# This releases identity only. When a change needs both, release identity first and wait until it is live: an app can't
+# accept a token that identity doesn't make yet.
+#
+# Settings come from the GitHub environment "identity-hub", which only accepts identity-migrate-* tags. Its connection
+# string is for the database "identity", with the role that owns it, not identity_app: that one can't change tables.
+# release-api.yml lists the settings.
+
+name: Identity migrate and deploy
+
+on:
+  push:
+    tags: ['identity-migrate-*']
+
+permissions:
+  contents: read
+
+# One release at a time, never cancelled midway. If several tags queue up, GitHub keeps only the newest PENDING run
+# (an older pending one shows as cancelled), which is harmless: the newest has everything.
+concurrency:
+  group: identity-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    uses: ./.github/workflows/release-api.yml
+    with:
+      display-name: Identity
+      area-folder: identity
+      solution-filter: identity/identity.slnf
+      infrastructure-project: identity/Identity.Infrastructure
+      api-project: identity/Identity.Api
+      environment: identity-hub
+    secrets: inherit

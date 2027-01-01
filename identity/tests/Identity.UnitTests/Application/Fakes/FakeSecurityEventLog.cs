@@ -25,6 +25,23 @@ public sealed class FakeSecurityEventLog : ISecurityEventLog
         Events.Add($"RoleGiven:{userId}:{appCode}:{roleName}:{givenBy}");
 
     /// <inheritdoc />
+    public void RoleChanged(Guid userId, string appCode, string oldRoleName, string newRoleName, Guid changedBy) =>
+        Events.Add($"RoleChanged:{userId}:{appCode}:{oldRoleName}:{newRoleName}:{changedBy}");
+
+    /// <inheritdoc />
+    public void RoleRemoved(Guid userId, string appCode, string roleName, Guid removedBy) =>
+        Events.Add($"RoleRemoved:{userId}:{appCode}:{roleName}:{removedBy}");
+
+    /// <inheritdoc />
+    public void AccountTurnedOff(Guid userId, Guid turnedOffBy) => Events.Add($"AccountTurnedOff:{userId}:{turnedOffBy}");
+
+    /// <inheritdoc />
+    public void AccountTurnedOn(Guid userId, Guid turnedOnBy) => Events.Add($"AccountTurnedOn:{userId}:{turnedOnBy}");
+
+    /// <inheritdoc />
+    public void ResetCodeCreated(Guid userId, Guid createdBy) => Events.Add($"ResetCodeCreated:{userId}:{createdBy}");
+
+    /// <inheritdoc />
     public void PasswordChanged(Guid userId) => Events.Add($"PasswordChanged:{userId}");
 
     /// <inheritdoc />

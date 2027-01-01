@@ -72,9 +72,10 @@ dotnet ef migrations script --idempotent --project apps/conference/Conference.In
 One stage at a time. Never paste a connection string, password or private key into a chat, an issue or a screenshot.
 
 1. **Database**: run `identity/tools/Initialize-IdentityDatabase.ps1`. It creates the database `identity` and the roles
-   `identity_app` and `conference_app` on the `conference-hub` branch. It ends by checking that each role is refused by the
-   other database.
-2. **Passwords**: in Neon, reset the password of both new roles on that branch.
+   `identity_app` and `conference_app` on the `conference-hub` branch, and checks that each role is refused by the other
+   database. The string it asks for must have the role that runs the migrations. Use the same role for the secret in step 5.
+2. **Password**: when the script asks for a role, type `identity_app`. Reset its password in Neon and copy the new string. The
+   script checks it and copies it in Render's format, for step 4. The password of `conference_app` comes in step 8.
 3. **Keys**: run `identity/tools/New-SigningKey.ps1`. It puts the private key, then the public key, on the clipboard.
 4. **Render**: create a free web service from the repository with Dockerfile `identity/Identity.Api/Dockerfile`, auto-deploy
    off and health check `/health`. Fill in the settings from [contracts/configuration.md](contracts/configuration.md).
@@ -101,7 +102,8 @@ One stage at a time. Never paste a connection string, password or private key in
    powershell -ExecutionPolicy Bypass -File apps/conference/tools/Test-Walkthrough.ps1 -Api <conference address> -Identity <identity address>
    ```
 
-4. Switch Conference's `ConnectionStrings__Default` to the role `conference_app`, and run the walkthrough again.
+4. Switch Conference's `ConnectionStrings__Default` to the role `conference_app`, and run the walkthrough again. To get its
+   string, run `identity/tools/Initialize-IdentityDatabase.ps1` once more and type `conference_app`.
 5. When both runs passed, delete `Auth__SigningKey` from Conference on Render.
 
 **Going back**: before step 5, set the old connection string again and release the previous commit with a new

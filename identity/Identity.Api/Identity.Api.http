@@ -2,6 +2,8 @@
 # Paste the accessToken and refreshToken from the login (or refresh) response here.
 @accessToken = paste-access-token-here
 @refreshToken = paste-refresh-token-here
+# An account's id, from the list of accounts.
+@accountId = paste-account-id-here
 
 ### Health: which version is running (X-App-Commit)
 
@@ -70,3 +72,66 @@ Content-Type: application/json
 {
   "refreshToken": "{{refreshToken}}"
 }
+
+### Apps: every app with its roles (hub admin)
+
+GET {{Identity.Api_HostAddress}}/api/identity/apps
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Apps: who has this role in Conference (anyone with a role in Conference)
+
+GET {{Identity.Api_HostAddress}}/api/identity/apps/conference/people?role=Speaker
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Accounts: list them all (hub admin). Copy an id into @accountId above.
+
+GET {{Identity.Api_HostAddress}}/api/identity/accounts
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Accounts: create one (201). "roles" may be left out.
+
+POST {{Identity.Api_HostAddress}}/api/identity/accounts
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "firstName": "Ben",
+  "lastName": "Cruz",
+  "email": "ben@example.com",
+  "username": "ben",
+  "password": "a-first-password",
+  "roles": { "conference": "Host" }
+}
+
+### Accounts: give a role. It replaces the one they had in that app.
+
+PUT {{Identity.Api_HostAddress}}/api/identity/accounts/{{accountId}}/roles/conference
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "role": "Speaker"
+}
+
+### Accounts: take a role away (200, also when there was none)
+
+DELETE {{Identity.Api_HostAddress}}/api/identity/accounts/{{accountId}}/roles/conference
+Authorization: Bearer {{accessToken}}
+
+### Accounts: turn one off, or on again with true
+
+PUT {{Identity.Api_HostAddress}}/api/identity/accounts/{{accountId}}/active
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "isActive": false
+}
+
+### Accounts: create a reset code (201). This answer is the only place where the code can be seen.
+
+POST {{Identity.Api_HostAddress}}/api/identity/accounts/{{accountId}}/reset-code
+Authorization: Bearer {{accessToken}}

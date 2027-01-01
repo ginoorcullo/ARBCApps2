@@ -3,10 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Identity.Application.Abstractions.Persistence;
 using Identity.Infrastructure.Persistence;
+using Identity.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
-using Shared.Domain;
 
 namespace Identity.IntegrationTests.Api.Endpoints;
 
@@ -135,18 +135,6 @@ public class RefreshAndLogoutTests
         string winner = (await BodyAsync(responses.Single(response => response.IsSuccessStatusCode))).GetProperty("refreshToken").GetString()!;
         using HttpResponseMessage next = await RefreshAsync(winner);
         Assert.That(next.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-    }
-
-    /// <summary>Saves only once two requests have arrived here.</summary>
-    private sealed class WaitingUnitOfWork(UnitOfWork inner, Barrier barrier) : IUnitOfWork
-    {
-        public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
-        {
-            // On another thread, because waiting here would block the one that the second request may need.
-            bool bothArrived = await Task.Run(() => barrier.SignalAndWait(TimeSpan.FromSeconds(10), cancellationToken), cancellationToken);
-            Assert.That(bothArrived, Is.True, "The second request never came to its save.");
-            return await inner.SaveChangesAsync(cancellationToken);
-        }
     }
 
     [Test]
