@@ -38,7 +38,8 @@ The script takes both connection strings from the clipboard, never prints them, 
 
 1. `read` equals `added` + `skipped`, and equals the number of accounts in Conference.
 2. The script compares both sides again and reports the number of accounts whose ID, name, email, username, role or password
-   differs. After a first move, it must be 0.
+   differs. After a first move, it must be 0. After a later one, it also lists skipped accounts that someone changed in the
+   meantime, which is fine. An account that was just added and differs is an error.
 3. Someone whose password the team knows signs in to identity with it.
 
 ## At cutover (step 5)
