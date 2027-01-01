@@ -7,8 +7,9 @@ makes access tokens. It signs them with a private key (RS256). Every app only ch
 **What works today:** signing in with email or username, sessions of up to 7 days with renewals that work once, lockout after
 five wrong passwords, seeing your own profile and roles, changing a password, resetting it with a one-time code, and creating
 the first hub admin. A hub admin can create accounts, give, change and take away roles, turn an account off and on, and hand
-over a reset code. There is always at least one hub admin left. Still to come in step 4: moving Conference's accounts, and
-hosting. Until then, Conference still signs its own users in.
+over a reset code. There is always at least one hub admin left. The scripts to host it and to copy Conference's accounts are
+ready. Still to come in step 4: hosting it, moving the accounts, and Conference switching over. Until then, Conference still signs
+its own users in.
 
 ## Layout
 
@@ -119,3 +120,108 @@ dotnet ef migrations add <Name> --project identity/Identity.Infrastructure --sta
 
 CI fails when the model changed without a migration, and keeps the SQL for review as the `identity-migration-script` artifact.
 Never rename or edit a migration that is already on `main`.
+
+## Release
+
+**Merging deploys nothing.** Only a tag does, even for a code-only change, whose migration step then applies nothing:
+
+1. Merge to `main`, then review the `identity-migration-script` artifact of that commit's CI run.
+2. Tag the commit and push the tag:
+
+   ```powershell
+   git tag identity-migrate-<date> <commit on main>
+   git push origin identity-migrate-<date>
+   ```
+
+3. The *Identity migrate and deploy* workflow applies the migrations, deploys that exact commit, and waits until `/health`
+   reports it in the `X-App-Commit` header.
+
+This releases identity only. When a change needs both, release identity first: an app can't accept a token that identity doesn't
+make yet.
+
+### Settings on Render
+
+Set these as environment variables (`__` marks nesting). Render sets `PORT` and `RENDER_GIT_COMMIT` itself.
+
+| Variable | Value |
+| --- | --- |
+| `ConnectionStrings__Default` | `<string for identity_app>`, as `Initialize-IdentityDatabase.ps1` copies it. Never the string that runs migrations |
+| `Auth__SigningKey` | `<private key>`. **Secret**, and for identity only |
+| `HubToken__PublicKeys__0` | `<public key>`, the same one in identity and every app |
+| `HubToken__Issuer` | `arbc-hub-test` on the testing services. Production gets `arbc-hub` |
+| `Cors__AllowedOrigins__0` | `https://localhost:5173`, then the hub's web addresses as `__1`, `__2`. An `http://` address stops the API at startup |
+
+When you change one, choose **Save and deploy**, which starts the running version again. *Save, rebuild, and deploy* makes a new
+build, and a version is only released with a tag.
+
+The workflow reads the GitHub environment `identity-hub`: secrets `NEON_DIRECT_DATABASE_URL` (database `identity`, direct string,
+with the role that owns it) and `RENDER_DEPLOY_HOOK_URL`, and variable `API_URL`.
+
+## Hosted setup
+
+The owner does this once. Steps 6 and 7 of [quickstart.md](specs/001-identity-api/quickstart.md) have the details:
+
+1. `Initialize-IdentityDatabase.ps1` creates the database `identity` and a limited login for each service, and copies a login's
+   string for Render.
+2. `New-SigningKey.ps1` makes the key pair and copies both keys for Render.
+3. Create the Render service and the GitHub environment, with the settings above.
+4. Release identity with its first tag, which creates the tables.
+5. `Move-ConferenceAccounts.ps1` copies Conference's accounts.
+6. `Add-FirstHubAdmin.ps1` makes the first hub admin.
+
+The scripts are in [tools](tools), and each one starts with an explanation. Connection strings and keys go through the clipboard,
+are never shown, and are cleared from it at the end. Never paste one into a chat, an issue or a screenshot.
+
+Run one like this:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File identity/tools/Move-ConferenceAccounts.ps1
+```
+
+### Moving Conference's accounts
+
+Everyone keeps their ID, username and password, and their Conference access level becomes their role there. A Guest gets no role,
+and nobody becomes a hub admin. Sessions, lockouts and reset codes aren't copied, so everyone signs in again once.
+
+- It copies all accounts or none, and only reads Conference.
+- Running it again adds only accounts that are missing. An account that identity already has is skipped, so a password or role
+  that changed in Conference after the first run doesn't follow.
+- At the end it compares both sides. The number that differ must be 0 after a first run.
+
+For now it works on the testing copy only. The rules, and the order of steps for the real move, are in
+[contracts/account-move.md](specs/001-identity-api/contracts/account-move.md).
+
+### The first hub admin
+
+`Add-FirstHubAdmin.ps1` asks for a username. An existing account gets the role and keeps its password; otherwise it asks for the
+details of a new one. When there already is a hub admin, it changes nothing, and that person gives the role to others.
+
+## Replace the signing key
+
+**On a schedule**, without signing anyone out:
+
+1. On Render, in identity and every app, copy the current `HubToken__PublicKeys__0` to a new variable `HubToken__PublicKeys__1`.
+2. Run `New-SigningKey.ps1`. Paste the private key in identity as `Auth__SigningKey`, and **don't save yet**. Then paste the public
+   key as `HubToken__PublicKeys__0` in identity and every app.
+3. Save and deploy every app. When all of them run again, save and deploy identity. In the other order, the apps would refuse the
+   new tokens for a while.
+4. After 20 minutes, the last old token has run out. Delete `HubToken__PublicKeys__1` everywhere.
+
+**After a leak**, skip steps 1 and 4, and save everything at once. Old access tokens stop working right away. Renewing doesn't
+depend on this key, so people stay signed in.
+
+Identity doesn't start when its private key doesn't belong to one of its public keys, so a mix-up shows immediately.
+
+## After "Reset from parent"
+
+Resetting the `conference-hub` branch in Neon also removes the database `identity`, with every account and role made there, and the
+logins `identity_app` and `conference_app`. Identity doesn't work until you have done this:
+
+1. Finish Conference's own steps first, in [its README](../apps/conference/README.md#refresh-the-copy-from-production). If the
+   branch role's password changed, or you created the branch again, update `NEON_DIRECT_DATABASE_URL` in both GitHub environments.
+2. Run `Initialize-IdentityDatabase.ps1`, and put the new string for `identity_app` on Render. When Conference already uses
+   `conference_app`, run it once more for that one.
+3. Release identity again with a new tag, which creates the tables.
+4. Run `Move-ConferenceAccounts.ps1` and `Add-FirstHubAdmin.ps1`. Create accounts that existed only in identity by hand.
+
+The signing key and the other settings stay as they are.

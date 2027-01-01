@@ -211,9 +211,9 @@ skipped.
 
 ## Phase 8: User Story 6 - Identity is released on its own (Priority: P3) — pull request 3
 
-- [ ] T070 [US6] Create `.github/workflows/release-api.yml` (`workflow_call`) from the steps in `.github/workflows/conference-migrate.yml`, unchanged in order and messages. Inputs: display name, area folder, solution filter, project paths and environment name. Both jobs name the environment, so its secrets apply; the callers pass `secrets: inherit`. The settings check stays before anything that touches the database
-- [ ] T071 [US6] Create `.github/workflows/identity-migrate.yml` (tags `identity-migrate-*`, environment `identity-hub`) and turn `conference-migrate.yml` into a caller with its current tag, environment and concurrency group (US6-3). Check all workflow files with `actionlint` in a throwaway container
-- [ ] T072 [P] [US6] Update `ai-context/hosting.md` (identity's database, a limited role per service, migrations with the full role), `.github/workflows/README.md`, and `ID/README.md` (release, settings on Render, moving accounts, first hub admin, replacing the signing key, what "Reset from parent" removes)
+- [X] T070 [US6] Create `.github/workflows/release-api.yml` (`workflow_call`) from the steps in `.github/workflows/conference-migrate.yml`, unchanged in order and messages. Inputs: display name, area folder, solution filter, project paths and environment name. Both jobs name the environment, so its secrets apply; the callers pass `secrets: inherit`. The settings check stays before anything that touches the database
+- [X] T071 [US6] Create `.github/workflows/identity-migrate.yml` (tags `identity-migrate-*`, environment `identity-hub`) and turn `conference-migrate.yml` into a caller with its current tag, environment and concurrency group (US6-3). Check all workflow files with `actionlint` in a throwaway container
+- [X] T072 [P] [US6] Update `ai-context/hosting.md` (identity's database, a limited role per service, migrations with the full role), `.github/workflows/README.md`, and `ID/README.md` (release, settings on Render, moving accounts, first hub admin, replacing the signing key, what "Reset from parent" removes)
 - [ ] T073 [US6] Follow quickstart step 3 completely. Check the diff for secrets. In `documentation/todo.md`, tick "Identity API". Run everything, commit. OWNER: approve the push and pull request 3, then merge
 
 **Checkpoint**: identity is complete on `main` and ready to be hosted

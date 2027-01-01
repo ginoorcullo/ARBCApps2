@@ -127,7 +127,8 @@ The copy gets no new production data by itself. To refresh it:
 
 1. Suspend the Render service.
 2. In Neon, use "Reset from parent" on the `conference-hub` branch. If you create the branch again instead, turn its
-   auto-delete (expiration) off, or Neon removes it and the service loses its database.
+   auto-delete (expiration) off, or Neon removes it and the service loses its database. Both ways also remove identity's
+   database. [Identity's README](../../identity/README.md#after-reset-from-parent) has the steps to bring it back.
 3. Reset the role's password on the branch again if needed, and repeat the check that production refuses the branch's
    credentials (quickstart step 6.1). Update the connection strings on Render and GitHub if the password changed.
 4. With the **branch** selected, run the clean-up SQL in
