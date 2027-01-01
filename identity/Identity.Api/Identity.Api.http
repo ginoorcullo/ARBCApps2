@@ -1,0 +1,42 @@
+@Identity.Api_HostAddress = http://localhost:5175
+# Paste the accessToken and refreshToken from the login (or refresh) response here.
+@accessToken = paste-access-token-here
+@refreshToken = paste-refresh-token-here
+
+### Health: which version is running (X-App-Commit)
+
+GET {{Identity.Api_HostAddress}}/health
+
+### Auth: sign in (email or username). Copy accessToken into @accessToken above.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "password": "your-password"
+}
+
+### Auth: current user, with their role in each app
+
+GET {{Identity.Api_HostAddress}}/api/identity/auth/me
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Auth: renew the tokens. Copy the new pair from the response; the old refresh token stops working.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/refresh-token
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Auth: sign out (ends the session of this refresh token; always 204)
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
