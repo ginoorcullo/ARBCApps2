@@ -33,11 +33,11 @@ public class ControllerLayoutTests
     }
 
     [Test]
-    public void AuthController_HasFourActionsUnderApiIdentityAuth()
+    public void AuthController_HasSevenActionsUnderApiIdentityAuth()
     {
         List<ControllerActionDescriptor> auth = _actions.Where(a => a.ControllerName == "Auth").ToList();
 
-        Assert.That(auth, Has.Count.EqualTo(4));
+        Assert.That(auth, Has.Count.EqualTo(7));
         Assert.That(auth.Select(a => a.AttributeRouteInfo?.Template),
             Has.All.StartsWith("api/identity/auth").IgnoreCase);
     }

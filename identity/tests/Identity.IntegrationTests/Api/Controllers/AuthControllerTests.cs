@@ -19,6 +19,7 @@ public class AuthControllerTests
         ?? throw new InvalidOperationException($"AuthController has no action named {name}.");
 
     [TestCase(nameof(AuthController.GetCurrentUser))]
+    [TestCase(nameof(AuthController.ChangePassword))]
     public void SignedInOperations_RequireAToken(string action)
     {
         MethodInfo method = Action(action);
@@ -34,6 +35,8 @@ public class AuthControllerTests
     [TestCase(nameof(AuthController.Login))]
     [TestCase(nameof(AuthController.RefreshToken))]
     [TestCase(nameof(AuthController.Logout))]
+    [TestCase(nameof(AuthController.ForgotPassword))]
+    [TestCase(nameof(AuthController.ResetPassword))]
     public void AnonymousOperations_AllowAnonymous(string action)
     {
         Assert.That(Action(action).GetCustomAttribute<AllowAnonymousAttribute>(), Is.Not.Null);
@@ -50,7 +53,8 @@ public class AuthControllerTests
         Assert.That(actions, Is.EquivalentTo(new[]
         {
             nameof(AuthController.GetCurrentUser), nameof(AuthController.Login), nameof(AuthController.RefreshToken),
-            nameof(AuthController.Logout),
+            nameof(AuthController.Logout), nameof(AuthController.ChangePassword), nameof(AuthController.ForgotPassword),
+            nameof(AuthController.ResetPassword),
         }));
     }
 

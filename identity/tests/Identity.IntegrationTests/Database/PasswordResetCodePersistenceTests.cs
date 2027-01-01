@@ -96,6 +96,24 @@ public class PasswordResetCodePersistenceTests : DatabaseTestBase
     }
 
     [Test]
+    public async Task CountCreatedSinceAsync_LeavesOutCodesByAHubAdmin_AndOtherPeople()
+    {
+        User user = await SaveUserAsync();
+        await SaveCodeAsync(user.Id, 'j');
+        await SaveCodeAsync(user.Id, 'k', requestedByAdmin: true);
+
+        PasswordResetCodeRepository repository = new(NewContext());
+        int own = await repository.CountCreatedSinceAsync(user.Id, Time.GetUtcNow(), CancellationToken.None);
+        int someoneElse = await repository.CountCreatedSinceAsync(Guid.CreateVersion7(), Time.GetUtcNow(), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(own, Is.EqualTo(1));
+            Assert.That(someoneElse, Is.Zero);
+        });
+    }
+
+    [Test]
     public async Task DeletingTheUser_DeletesTheirCodes()
     {
         User user = await SaveUserAsync();

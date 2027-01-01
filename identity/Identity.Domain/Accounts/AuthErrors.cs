@@ -40,7 +40,9 @@ public static class AuthErrors
     public static readonly Error InvalidResetCode =
         new("Auth.InvalidResetCode", "The reset code is invalid or has expired.");
 
-    /// <summary>The signed-in user's account no longer exists.</summary>
+    /// <summary>
+    /// The signed-in user's account no longer exists, or it was turned off while their access token was still valid.
+    /// </summary>
     public static readonly Error UserNotFound =
-        new("Auth.UserNotFound", "The account no longer exists. Please sign in again.", ErrorType.Unauthorized);
+        new("Auth.UserNotFound", "This account is no longer available. Please sign in again.", ErrorType.Unauthorized);
 }

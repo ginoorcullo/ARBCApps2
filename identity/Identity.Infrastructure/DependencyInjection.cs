@@ -21,7 +21,8 @@ public static class DependencyInjection
     /// <summary>
     /// Adds the database context (PostgreSQL, retry on transient failures, audit interceptor) and checks the connection
     /// setting when the app starts. Never applies migrations. Also adds the password hasher, the token issuer and the
-    /// security log. The API registers <see cref="AuthOptions"/>, which the token issuer needs.
+    /// security log. The API registers <see cref="AuthOptions"/>, which the token issuer needs, and the
+    /// <see cref="IPasswordResetSender"/>, which depends on the environment.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The app configuration; <c>ConnectionStrings:Default</c> is read from it.</param>

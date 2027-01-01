@@ -23,7 +23,8 @@ public sealed class PasswordResetCodeRepository(IdentityDbContext context) : IPa
     {
         // CreatedDate is a UTC DateTime set by the audit interceptor, so compare in UTC.
         DateTime sinceUtc = since.UtcDateTime;
-        return context.PasswordResetCodes.CountAsync(c => c.UserId == userId && c.CreatedDate >= sinceUtc, cancellationToken);
+        return context.PasswordResetCodes.CountAsync(
+            c => c.UserId == userId && !c.RequestedByAdmin && c.CreatedDate >= sinceUtc, cancellationToken);
     }
 
     /// <inheritdoc />

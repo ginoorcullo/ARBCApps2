@@ -17,11 +17,14 @@ public interface IPasswordResetCodeRepository
     /// <returns>The codes (expired ones included; cancelling them is harmless).</returns>
     Task<IReadOnlyList<PasswordResetCode>> GetUsableByUserAsync(Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>How many codes the user was given at or after <paramref name="since"/>, for the hourly limit.</summary>
+    /// <summary>
+    /// How many codes the person requested for themselves at or after <paramref name="since"/>, for the hourly limit. Codes
+    /// that a hub admin created don't count.
+    /// </summary>
     /// <param name="userId">The user.</param>
     /// <param name="since">The start of the window.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
-    /// <returns>The number of codes created in the window, whatever their state.</returns>
+    /// <returns>The number of codes requested in the window, whatever their state.</returns>
     Task<int> CountCreatedSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken);
 
     /// <summary>Adds a new code; saved by the next <see cref="IUnitOfWork.SaveChangesAsync"/>.</summary>

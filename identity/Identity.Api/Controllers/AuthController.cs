@@ -10,7 +10,7 @@ using Shared.Domain;
 namespace Identity.Api.Controllers;
 
 /// <summary>
-/// Signing in to the hub and out of it. Each action binds the request, sends one command or query through MediatR, and
+/// Signing in to the hub and out of it, and passwords. Each action binds the request, sends one command or query through MediatR, and
 /// maps the <see cref="Result"/> to a response.
 /// </summary>
 /// <param name="sender">Sends commands and queries to their handlers.</param>
@@ -34,6 +34,26 @@ public class AuthController(ISender sender) : ControllerBase
         Result<AuthTokens> result = await sender.Send(request.ToCommand(), cancellationToken);
 
         return result.IsSuccess ? Ok(AuthTokensResponse.From(result.Value)) : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Changes the signed-in user's password. Other sessions end; this one keeps working.</summary>
+    /// <param name="request">The current and the new password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>
+    /// 204 on success; 400 for invalid input, a wrong current password or an unchanged password; 401 when not
+    /// signed in or the account was turned off; 429 while the account is locked.
+    /// </returns>
+    [Authorize]
+    [HttpPost("change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        Result result = await sender.Send(request.ToCommand(), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
     }
 
     /// <summary>
@@ -71,6 +91,40 @@ public class AuthController(ISender sender) : ControllerBase
         Result<AuthTokens> result = await sender.Send(request.ToCommand(), cancellationToken);
 
         return result.IsSuccess ? Ok(AuthTokensResponse.From(result.Value)) : this.ToProblem(result.Error);
+    }
+
+    /// <summary>
+    /// Requests a reset code for the account with this email. The answer is the same whether or not the email exists, so
+    /// it can't be used to find accounts. On a hosted service nothing happens yet, because there is no way to deliver a
+    /// code; a hub admin creates one instead.
+    /// </summary>
+    /// <param name="request">The email.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>202 with no body, always; 400 for a malformed email.</returns>
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        Result result = await sender.Send(request.ToCommand(), cancellationToken);
+
+        return result.IsSuccess ? Accepted() : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Sets a new password with a reset code. Every session of the account ends.</summary>
+    /// <param name="request">The code and the new password.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>204 on success; 400 for invalid input or a code that is unknown, used, cancelled or expired.</returns>
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        Result result = await sender.Send(request.ToCommand(), cancellationToken);
+
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
     }
 
     /// <summary>Returns the signed-in user's profile, with their role in each app.</summary>

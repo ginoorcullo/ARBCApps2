@@ -5,6 +5,7 @@ using Identity.Application.Abstractions.Persistence;
 using Identity.Application.Auth.Login;
 using Identity.Infrastructure;
 using Identity.Infrastructure.Persistence;
+using Identity.Infrastructure.Security;
 using Identity.IntegrationTests.Infrastructure.TestDoubles;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -30,9 +31,10 @@ public class DependencyInjectionTests
         services.AddLogging();
         services.AddApplication();
         services.AddInfrastructure(configuration);
-        // The API registers these two.
+        // The API registers these three.
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(Guid.NewGuid()));
         services.AddSingleton(new AuthOptions { SigningKey = Convert.ToBase64String(rsa.ExportPkcs8PrivateKey()) });
+        services.AddSingleton<IPasswordResetSender, NullPasswordResetSender>();
 
         // ValidateScopes catches a scoped dependency (AuditInterceptor) being resolved from the root.
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

@@ -12,6 +12,7 @@ public sealed class AuthTestContext
     public AuthTestContext()
     {
         AccountQueries = new FakeAccountQueries(Users);
+        ResetCodes = new FakePasswordResetCodeRepository(Time);
         AccessTokens = new FakeAccessTokenIssuer(Time);
         SessionTokens = new SessionTokenFactory(AccessTokens, Secrets, RefreshTokens);
     }
@@ -30,6 +31,12 @@ public sealed class AuthTestContext
 
     /// <summary>The refresh tokens.</summary>
     public FakeRefreshTokenRepository RefreshTokens { get; } = new();
+
+    /// <summary>The password reset codes.</summary>
+    public FakePasswordResetCodeRepository ResetCodes { get; }
+
+    /// <summary>Where reset codes are "delivered".</summary>
+    public FakePasswordResetSender ResetSender { get; } = new();
 
     /// <summary>The unit of work.</summary>
     public FakeUnitOfWork UnitOfWork { get; } = new();

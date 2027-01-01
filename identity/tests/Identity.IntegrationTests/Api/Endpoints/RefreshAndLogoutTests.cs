@@ -198,6 +198,9 @@ public class RefreshAndLogoutTests
     [TestCase("/api/identity/auth/refresh-token", "refreshToken")]
     [TestCase("/api/identity/auth/logout", "refreshToken")]
     [TestCase("/api/identity/auth/login", "login")]
+    [TestCase("/api/identity/auth/forgot-password", "email")]
+    [TestCase("/api/identity/auth/reset-password", "code")]
+    [TestCase("/api/identity/auth/reset-password", "newPassword")]
     public async Task MissingField_Returns400WithFieldError(string path, string field)
     {
         using HttpResponseMessage response = await _client.PostAsJsonAsync(path, new { });

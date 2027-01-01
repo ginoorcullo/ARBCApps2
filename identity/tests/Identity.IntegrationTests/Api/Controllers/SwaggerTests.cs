@@ -34,6 +34,9 @@ public class SwaggerTests
             "post /api/identity/auth/refresh-token",
             "post /api/identity/auth/logout",
             "get /api/identity/auth/me",
+            "post /api/identity/auth/change-password",
+            "post /api/identity/auth/forgot-password",
+            "post /api/identity/auth/reset-password",
         }));
     }
 

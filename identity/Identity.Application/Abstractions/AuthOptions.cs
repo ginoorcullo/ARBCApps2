@@ -36,6 +36,6 @@ public sealed class AuthOptions
     /// <summary>How long a locked account stays locked, in minutes.</summary>
     public int LockoutMinutes { get; set; } = 15;
 
-    /// <summary>The most reset codes delivered per account per hour.</summary>
+    /// <summary>The most reset codes a person can request for their account per hour. Codes by a hub admin don't count.</summary>
     public int MaxResetCodesPerHour { get; set; } = 3;
 }

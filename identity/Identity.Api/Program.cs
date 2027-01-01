@@ -5,6 +5,7 @@ using Identity.Application;
 using Identity.Application.Abstractions;
 using Identity.Domain.Apps;
 using Identity.Infrastructure;
+using Identity.Infrastructure.Security;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Shared.Api;
@@ -46,6 +47,17 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Requested reset codes go to the console in Development only. No other environment can deliver them yet, so live codes never
+// land in hosted logs.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<IPasswordResetSender, LoggingPasswordResetSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IPasswordResetSender, NullPasswordResetSender>();
+}
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
