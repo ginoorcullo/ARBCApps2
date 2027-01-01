@@ -6,8 +6,9 @@ makes access tokens. It signs them with a private key (RS256). Every app only ch
 
 **What works today:** signing in with email or username, sessions of up to 7 days with renewals that work once, lockout after
 five wrong passwords, seeing your own profile and roles, changing a password, resetting it with a one-time code, and creating
-the first hub admin. Still to come in step 4: managing accounts and roles, moving Conference's accounts, and hosting. Until
-then, Conference still signs its own users in.
+the first hub admin. A hub admin can create accounts, give, change and take away roles, turn an account off and on, and hand
+over a reset code. There is always at least one hub admin left. Still to come in step 4: moving Conference's accounts, and
+hosting. Until then, Conference still signs its own users in.
 
 ## Layout
 

@@ -43,21 +43,33 @@ Hub admins only: 401 when not signed in, 403 for everyone else.
 
 An account in these answers is `/me` plus `isActive`. It never contains the password hash.
 
+`GET /api/identity/apps` returns, sorted by name:
+
+```json
+[{ "code": "conference", "name": "Conference Ask Us",
+   "roles": [{ "name": "CoHost", "displayName": "Co-Host" }] }]
+```
+
+`name` is the value to send when giving the role, and `displayName` is the one to show.
+
 | Code | Status | When |
 | --- | --- | --- |
 | `Accounts.NotFound` | 404 | No account with that ID |
 | `Accounts.UnknownRole` | 400 | The app doesn't exist or doesn't have that role |
 | `Accounts.LastHubAdmin` | 409 | The change would leave no hub admin whose account is on |
 | `Accounts.TurnedOff` | 409 | A reset code for an account that is off |
-| `Accounts.ChangedByOthers` | 409 | Two hub admins changed hub admins, or the same person's role, at the same moment |
+| `Accounts.ChangedByOthers` | 409 | Two hub admins changed hub admins, or the same person's role, at the same moment. Also when someone renewed their session while their account was being turned off. Nothing was saved, so try again |
 
 ## Identity: people in an app
 
 | Method | Path | Who | Answer |
 | --- | --- | --- | --- |
-| GET | `/api/identity/apps/{app}/people?role={role}` | Anyone with a role in `{app}` | 200 `[{ "id", "firstName", "lastName" }]`, sorted by last then first name. 403 without a role in that app |
+| GET | `/api/identity/apps/{app}/people?role={role}` | Anyone with a role in `{app}` | 200 `[{ "id", "firstName", "lastName" }]`, sorted by last then first name. 403 `Apps.NoAccess` without a role in that app |
 
 `role` is required, and one the app doesn't have gives 400 `Accounts.UnknownRole`. Accounts that are off are left out.
+
+Being a hub admin isn't a role in `{app}`, so it isn't enough. An app that doesn't exist gives the same 403, so nobody learns
+which apps there are.
 
 ## Identity: health
 
