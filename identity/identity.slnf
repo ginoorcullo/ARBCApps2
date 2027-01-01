@@ -1,0 +1,17 @@
+{
+  "solution": {
+    "path": "..\\ARBCApps2.sln",
+    "projects": [
+      "identity\\Identity.Api\\Identity.Api.csproj",
+      "identity\\Identity.Application\\Identity.Application.csproj",
+      "identity\\Identity.Domain\\Identity.Domain.csproj",
+      "identity\\Identity.Infrastructure\\Identity.Infrastructure.csproj",
+      "identity\\tests\\Identity.IntegrationTests\\Identity.IntegrationTests.csproj",
+      "identity\\tests\\Identity.UnitTests\\Identity.UnitTests.csproj",
+      "shared\\Shared.Api\\Shared.Api.csproj",
+      "shared\\Shared.Application\\Shared.Application.csproj",
+      "shared\\Shared.Domain\\Shared.Domain.csproj",
+      "shared\\Shared.Infrastructure\\Shared.Infrastructure.csproj"
+    ]
+  }
+}
