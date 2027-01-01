@@ -5,7 +5,8 @@
 Run the commands from the repository root. Steps 1 to 5 are local and need no hosted service. Steps 6 to 9 are for the owner,
 after the code is merged. The scripts named here are part of this feature.
 
-**You need**: .NET SDK 10.0.100 or later, Docker Desktop running, and an empty PostgreSQL database of your own for step 2.
+**You need**: .NET SDK 10.0.100 or later, Docker Desktop running, and an empty PostgreSQL database of your own for step 2, with
+encrypted connections ([identity/README.md](../../README.md) shows how to start one in Docker).
 
 ## 1. Build and test
 
@@ -35,7 +36,7 @@ dotnet run --project identity/Identity.Api --launch-profile http
 dotnet run --project apps/conference/Conference.Api --launch-profile http
 ```
 
-**Expect**: "Hub admin created." Running the command again says that one already exists.
+**Expect**: "Account created. It is the first hub admin." Running the command again says that there already is one.
 
 ## 3. Try the stories (`identity/Identity.Api/Identity.Api.http`)
 

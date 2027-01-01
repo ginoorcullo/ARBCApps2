@@ -1,0 +1,254 @@
+# Identity CI: build and test every change that can affect the identity service, check its container image, and produce the
+# migration script for review. This workflow never touches Neon: applying migrations will be a separate workflow, started by
+# pushing an identity-migrate-* tag.
+# Contract: identity/specs/001-identity-api/contracts/workflows.md
+#
+# Names in this file are depended on by settings outside it:
+#   - job names "Identity – detect changes", "Identity – build and test" and "Identity – API container" are
+#     required status checks in main's ruleset (the owner adds them once this file is on main)
+#   - artifact "identity-migration-script" is what the owner reviews before tagging a commit for migration
+# Renaming any of these means updating the ruleset and the contract too.
+
+name: Identity CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Deliberately no paths filter: a required check of a workflow skipped by its paths stays pending and blocks the PR
+  # forever. A JOB skipped by `if:` counts as passed, so the changes job below decides instead. Also no
+  # workflow_dispatch, and no pull_request_target (it would expose secrets to fork PRs).
+
+# Least privilege: the token can only read the repo. No job asks for more, and no job uses a secret.
+permissions:
+  contents: read
+
+# PR runs share one group per PR number, so a new push cancels the older run of that PR.
+# Each push run gets its own group (run_id), so every merge gets a complete run and its own migration-script artifact.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_EF_VERSION: 10.0.4   # matches Microsoft.EntityFrameworkCore.Design in Identity.Api.csproj
+
+jobs:
+  changes:
+    name: "Identity – detect changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      identity: ${{ steps.diff.outputs.identity }}
+    steps:
+      # Full history, so the base commit is there to compare with.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Compare changed files
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        # The quotes matter: without them, the shell replaces a pattern with the files that match it.
+        run: |
+          bash .github/scripts/detect-changes.sh identity \
+            'identity/*' \
+            'shared/*' \
+            'global.json' \
+            '.dockerignore' \
+            'ARBCApps2.sln' \
+            '.github/workflows/identity-*.yml' \
+            '.github/scripts/*'
+
+  build-and-test:
+    name: "Identity – build and test"
+    needs: changes
+    if: needs.changes.outputs.identity == 'true'
+    runs-on: ubuntu-latest   # Linux: Docker is available, so the Testcontainers tests can run
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-identity-${{ hashFiles('identity/**/*.csproj', 'shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-identity-
+
+      - name: Restore
+        run: dotnet restore identity/identity.slnf
+
+      - name: Build
+        run: dotnet build identity/identity.slnf -c Release --no-restore
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "$DOTNET_EF_VERSION"
+
+      # Fails when an entity or configuration changed but nobody ran `dotnet ef migrations add`.
+      # Offline: with no ConnectionStrings:Migrations, DesignTimeDbContextFactory builds a context with no connection.
+      - name: Check for model changes without a migration
+        run: >
+          dotnet ef migrations has-pending-model-changes
+          --project identity/Identity.Infrastructure
+          --startup-project identity/Identity.Api
+          --configuration Release --no-build
+
+      - name: Unit tests
+        run: >
+          dotnet test identity/tests/Identity.UnitTests -c Release --no-build
+          --logger "trx;LogFilePrefix=unit"
+          --results-directory TestResults
+
+      - name: Integration tests
+        run: >
+          dotnet test identity/tests/Identity.IntegrationTests -c Release --no-build
+          --logger "trx;LogFilePrefix=integration"
+          --results-directory TestResults
+
+      - name: Test summary
+        if: always()
+        shell: pwsh
+        run: ./.github/scripts/Write-TestSummary.ps1 -ResultsDirectory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn
+
+  # The image Render builds. Catches a broken Dockerfile here, before an identity-migrate-* tag has migrated the
+  # database for it. No secrets: the key pair is made for this run only, and the connection string is a placeholder that is
+  # never contacted, because neither startup nor /health opens a database connection. The image is pushed nowhere.
+  api-container:
+    name: "Identity – API container"
+    needs: changes
+    if: needs.changes.outputs.identity == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -f identity/Identity.Api/Dockerfile -t identity-api:ci .
+
+      - name: Check the image doesn't run as root
+        run: |
+          user=$(docker image inspect --format '{{.Config.User}}' identity-api:ci)
+          if [ -z "$user" ] || [ "$user" = "root" ] || [ "$user" = "0" ]; then
+            echo "::error::The image runs as '${user:-root}'. It must run as a non-root user (USER \$APP_UID)."
+            exit 1
+          fi
+          echo "Runs as user $user."
+
+      # PORT=10000 is Render's default, so this also proves the app listens where Render expects it.
+      # The API checks at startup that both keys belong together, so this also proves that it reads keys made by openssl.
+      # The pkcs8 step is needed: on its own, genpkey writes a binary key in an older form, which the API refuses.
+      - name: Start container
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/signing-key.pem"
+          private_key=$(openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/signing-key.pem" -outform DER | base64 -w 0)
+          public_key=$(openssl pkey -in "$RUNNER_TEMP/signing-key.pem" -pubout -outform DER | base64 -w 0)
+          docker run -d --name identity-api -p 10000:10000 \
+            -e PORT=10000 \
+            -e "ConnectionStrings__Default=Host=localhost;Database=ci;Username=ci;Password=ci;SSL Mode=Require" \
+            -e "Auth__SigningKey=$private_key" \
+            -e "HubToken__Issuer=arbc-hub-ci" \
+            -e "HubToken__PublicKeys__0=$public_key" \
+            -e "Cors__AllowedOrigins__0=https://ci.invalid" \
+            identity-api:ci
+
+      - name: Wait for /health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:10000/health > /dev/null 2>&1; then
+              echo "Healthy after ${attempt} s."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::/health did not answer 200 within 60 s."
+          exit 1
+
+      # Swagger is Development-only; a 404 proves the image runs as Production.
+      - name: Check it runs as Production
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/swagger/index.html)
+          if [ "$status" != "404" ]; then
+            echo "::error::/swagger/index.html answered $status; expected 404 (Production)."
+            exit 1
+          fi
+
+      - name: Container log
+        if: failure()
+        run: docker logs identity-api || true
+
+  migration-script:
+    name: "Identity – migration script"
+    needs: [changes, build-and-test]
+    if: needs.changes.outputs.identity == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No secrets here: the script is generated offline from the committed migrations.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-identity-${{ hashFiles('identity/**/*.csproj', 'shared/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-identity-
+
+      # Needed before dotnet ef: it reads project metadata from obj/project.assets.json before it builds anything,
+      # and a fresh runner has no obj/ folders (fails with NETSDK1004 "Assets file ... not found" otherwise).
+      - name: Restore
+        run: dotnet restore identity/identity.slnf
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "$DOTNET_EF_VERSION"
+
+      # Idempotent: every migration block checks __EFMigrationsHistory first, so applying it again is a no-op.
+      - name: Generate idempotent migration script
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent \
+            --project identity/Identity.Infrastructure \
+            --startup-project identity/Identity.Api \
+            --output artifacts/migrate.sql
+
+      # For review only. The migrate workflow will generate the same script again from the tagged commit.
+      - name: Upload migration script
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-migration-script
+          path: artifacts/migrate.sql
+          retention-days: 30
+          if-no-files-found: error

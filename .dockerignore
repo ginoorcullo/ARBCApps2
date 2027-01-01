@@ -13,6 +13,10 @@
 !apps/conference/Conference.Application/
 !apps/conference/Conference.Infrastructure/
 !apps/conference/Conference.Api/
+!identity/Identity.Domain/
+!identity/Identity.Application/
+!identity/Identity.Infrastructure/
+!identity/Identity.Api/
 !shared/Shared.Domain/
 !shared/Shared.Application/
 !shared/Shared.Infrastructure/
@@ -23,3 +27,4 @@
 **/obj/
 **/*.user
 apps/conference/Conference.Api/Dockerfile
+identity/Identity.Api/Dockerfile

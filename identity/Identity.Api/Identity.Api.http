@@ -1,0 +1,72 @@
+@Identity.Api_HostAddress = http://localhost:5175
+# Paste the accessToken and refreshToken from the login (or refresh) response here.
+@accessToken = paste-access-token-here
+@refreshToken = paste-refresh-token-here
+
+### Health: which version is running (X-App-Commit)
+
+GET {{Identity.Api_HostAddress}}/health
+
+### Auth: sign in (email or username). Copy accessToken into @accessToken above.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "password": "your-password"
+}
+
+### Auth: current user, with their role in each app
+
+GET {{Identity.Api_HostAddress}}/api/identity/auth/me
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Auth: change my password (204). Other sessions end; this one keeps working.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "currentPassword": "your-password",
+  "newPassword": "your-new-password"
+}
+
+### Auth: request a reset code (always 202). In Development the code appears in the API's console.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "you@example.com"
+}
+
+### Auth: set a new password with the code (204). It works once, and every session ends.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/reset-password
+Content-Type: application/json
+
+{
+  "code": "paste-reset-code-here",
+  "newPassword": "your-new-password"
+}
+
+### Auth: renew the tokens. Copy the new pair from the response; the old refresh token stops working.
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/refresh-token
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Auth: sign out (ends the session of this refresh token; always 204)
+
+POST {{Identity.Api_HostAddress}}/api/identity/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
