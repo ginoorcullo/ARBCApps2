@@ -1,11 +1,11 @@
 # Identity CI: build and test every change that can affect the identity service, check its container image, and produce the
-# migration script for review. This workflow never touches Neon: applying migrations will be a separate workflow, started by
-# pushing an identity-migrate-* tag.
+# migration script for review. This workflow never touches Neon: applying migrations is a separate workflow
+# (identity-migrate.yml, started by pushing an identity-migrate-* tag).
 # Contract: identity/specs/001-identity-api/contracts/workflows.md
 #
 # Names in this file are depended on by settings outside it:
 #   - job names "Identity – detect changes", "Identity – build and test" and "Identity – API container" are
-#     required status checks in main's ruleset (the owner adds them once this file is on main)
+#     required status checks in main's ruleset
 #   - artifact "identity-migration-script" is what the owner reviews before tagging a commit for migration
 # Renaming any of these means updating the ruleset and the contract too.
 
@@ -244,7 +244,7 @@ jobs:
             --startup-project identity/Identity.Api \
             --output artifacts/migrate.sql
 
-      # For review only. The migrate workflow will generate the same script again from the tagged commit.
+      # For review only. The migrate workflow generates the same script again from the tagged commit.
       - name: Upload migration script
         uses: actions/upload-artifact@v4
         with:
