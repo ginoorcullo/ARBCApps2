@@ -1,0 +1,9 @@
+using MediatR;
+using Shared.Domain;
+
+namespace Identity.Application.Auth.Login;
+
+/// <summary>Signs a user in with their email or username and password.</summary>
+/// <param name="Login">Email or username; surrounding spaces are ignored.</param>
+/// <param name="Password">The password, exactly as typed.</param>
+public sealed record LoginCommand(string Login, string Password) : IRequest<Result<AuthTokens>>;
