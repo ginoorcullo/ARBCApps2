@@ -36,9 +36,9 @@ Then build:
 
 - [x] Write the spec, plan and tasks in `identity/specs/`
 - [ ] Identity API: sign-in, refresh tokens, lockout, password reset, user management, roles per app
-- [ ] Sign tokens with a private key (RS256)
+- [x] Sign tokens with a private key (RS256)
 - [ ] Shared JWT validation setup in `shared/`; Conference only validates tokens and no longer issues them. Today it checks them with a shared secret (HS256).
-- [ ] Clean up expired refresh tokens. Nothing removes them today, so the table keeps growing.
+- [x] Clean up expired refresh tokens. In identity, each successful sign-in removes the ones that have run out.
   - Delete only rows past their expiry date. Used tokens that haven't expired must stay: they are how a copied token is detected.
 - [ ] CI and migrate workflows, Render service and database schema for identity
 

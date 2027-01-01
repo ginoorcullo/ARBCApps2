@@ -138,10 +138,10 @@ Conference behaves as before.
 **Independent Test**: change a password and see other sessions end. In Development, request a code, read it in the console log,
 use it, and see it refused the second time.
 
-- [ ] T039 [US5] Copy `ChangePassword`, `ForgotPassword` and `ResetPassword` to `ID/Identity.Application/Auth/` (FR-015, FR-016). Changes: `IPasswordResetSender` gets `CanDeliver`, and when it is false, a request changes nothing in the database and still answers 202; the hourly limit counts only codes with `RequestedByAdmin` false (FR-018); a turned-off account can't change its password, request a code or use one
-- [ ] T040 [P] [US5] Copy the two senders to `ID/Identity.Infrastructure/Security/`. `LoggingPasswordResetSender` can deliver and is registered in Development only. `NullPasswordResetSender` can't, and is registered everywhere else
-- [ ] T041 [US5] Add `change-password`, `forgot-password` and `reset-password` to `ID/Identity.Api/Controllers/AuthController.cs`, with their contracts and requests in `Identity.Api.http`
-- [ ] T042 [US5] Copy the matching tests from `CONF-UT` and `CONF-IT` to `ID-UT/Application/Auth/` and `ID-IT/Api/`. Add: outside Development a request leaves an existing code usable and logs no code (US5-8); in Development the code is in the log (US5-7); codes by a hub admin don't count toward the limit. Commit
+- [X] T039 [US5] Copy `ChangePassword`, `ForgotPassword` and `ResetPassword` to `ID/Identity.Application/Auth/` (FR-015, FR-016). Changes: `IPasswordResetSender` gets `CanDeliver`, and when it is false, a request changes nothing in the database and still answers 202; the hourly limit counts only codes with `RequestedByAdmin` false (FR-018); a turned-off account can't change its password, request a code or use one
+- [X] T040 [P] [US5] Copy the two senders to `ID/Identity.Infrastructure/Security/`. `LoggingPasswordResetSender` can deliver and is registered in Development only. `NullPasswordResetSender` can't, and is registered everywhere else
+- [X] T041 [US5] Add `change-password`, `forgot-password` and `reset-password` to `ID/Identity.Api/Controllers/AuthController.cs`, with their contracts and requests in `Identity.Api.http`
+- [X] T042 [US5] Copy the matching tests from `CONF-UT` and `CONF-IT` to `ID-UT/Application/Auth/` and `ID-IT/Api/`. Add: outside Development a request leaves an existing code usable and logs no code (US5-8); in Development the code is in the log (US5-7); codes by a hub admin don't count toward the limit. Commit
 
 **Checkpoint**: everything Conference's sign-in could do works in identity, except creating accounts
 
@@ -153,11 +153,11 @@ use it, and see it refused the second time.
 
 **Independent Test**: the pull request runs the four `Identity –` jobs.
 
-- [ ] T043 [P] [US6] Create `ID/Identity.Api/Dockerfile`, modelled on Conference's: build from the repository root, chiseled image, non-root user, no `ARG`. Add identity's four source folders to `.dockerignore` by name, and exclude its Dockerfile
-- [ ] T044 [US6] Create `.github/workflows/identity-ci.yml` as [contracts/workflows.md](contracts/workflows.md) says: the four jobs, `detect-changes.sh` with the listed paths, no secrets, artifacts `identity-test-results` and `identity-migration-script`. The container job makes a throwaway key pair with `openssl`, waits for `/health`, and expects 404 on `/swagger/index.html`. Try the path lists of all three CI workflows: a file in `identity/` runs only Identity's jobs, a file in `shared/` runs all three, and `documentation/todo.md` runs none (US6-1, US6-2)
-- [ ] T045 [US6] Build the image from `ID/Identity.Api/Dockerfile` and run the container job's checks locally. Remove the container afterwards
-- [ ] T046 [P] [US6] Update `ID/README.md` (layout, prerequisites, tests, running locally, settings with placeholders), `.github/workflows/README.md`, `README.md` and `CLAUDE.md` (identity has code; `ID/identity.slnf`)
-- [ ] T047 [US1] Follow quickstart steps 1 to 3 as far as they exist, with an empty database of your own: keys, migration, first hub admin twice, sign-in, `/me`, renewal, reuse of an old renewal, console code. Compare the names of the copied tests with Conference's. Check the diff for secrets
+- [X] T043 [P] [US6] Create `ID/Identity.Api/Dockerfile`, modelled on Conference's: build from the repository root, chiseled image, non-root user, no `ARG`. Add identity's four source folders to `.dockerignore` by name, and exclude its Dockerfile
+- [X] T044 [US6] Create `.github/workflows/identity-ci.yml` as [contracts/workflows.md](contracts/workflows.md) says: the four jobs, `detect-changes.sh` with the listed paths, no secrets, artifacts `identity-test-results` and `identity-migration-script`. The container job makes a throwaway key pair with `openssl`, waits for `/health`, and expects 404 on `/swagger/index.html`. Try the path lists of all three CI workflows: a file in `identity/` runs only Identity's jobs, a file in `shared/` runs all three, and `documentation/todo.md` runs none (US6-1, US6-2)
+- [X] T045 [US6] Build the image from `ID/Identity.Api/Dockerfile` and run the container job's checks locally. Remove the container afterwards
+- [X] T046 [P] [US6] Update `ID/README.md` (layout, prerequisites, tests, running locally, settings with placeholders), `.github/workflows/README.md`, `README.md` and `CLAUDE.md` (identity has code; `ID/identity.slnf`)
+- [X] T047 [US1] Follow quickstart steps 1 to 3 as far as they exist, with an empty database of your own: keys, migration, first hub admin twice, sign-in, `/me`, renewal, reuse of an old renewal, console code. Compare the names of the copied tests with Conference's. Check the diff for secrets
 - [ ] T048 [US6] In `documentation/todo.md`, tick "Sign tokens with a private key" and "Clean up expired refresh tokens". OWNER: approve the push and pull request 2. Expect the `Identity –` jobs to pass within 15 minutes. Merge
 - [ ] T049 [US6] OWNER: add `Identity – detect changes`, `Identity – build and test` and `Identity – API container` to the required checks in the "Protect main" ruleset, now that `identity-ci.yml` is on `main`
 
