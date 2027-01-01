@@ -1,4 +1,5 @@
 using Identity.Application.Abstractions;
+using Identity.Application.Accounts;
 using Identity.Application.Auth;
 using Identity.Domain.Accounts;
 using Identity.Domain.Apps;
@@ -12,6 +13,8 @@ public sealed class AuthTestContext
     public AuthTestContext()
     {
         AccountQueries = new FakeAccountQueries(Users);
+        AppQueries = new FakeAppQueries(Apps);
+        HubAdmins = new HubAdminGuard(Apps, Users);
         ResetCodes = new FakePasswordResetCodeRepository(Time);
         AccessTokens = new FakeAccessTokenIssuer(Time);
         SessionTokens = new SessionTokenFactory(AccessTokens, Secrets, RefreshTokens);
@@ -23,11 +26,17 @@ public sealed class AuthTestContext
     /// <summary>The users.</summary>
     public FakeUserRepository Users { get; } = new();
 
-    /// <summary>Profile queries over <see cref="Users"/>.</summary>
+    /// <summary>Profile, account and people queries over <see cref="Users"/>.</summary>
     public FakeAccountQueries AccountQueries { get; }
 
     /// <summary>The apps and their roles.</summary>
     public FakeAppRepository Apps { get; } = new();
+
+    /// <summary>App queries over <see cref="Apps"/>.</summary>
+    public FakeAppQueries AppQueries { get; }
+
+    /// <summary>The protection of the last hub admin, over <see cref="Apps"/> and <see cref="Users"/>.</summary>
+    public HubAdminGuard HubAdmins { get; }
 
     /// <summary>The refresh tokens.</summary>
     public FakeRefreshTokenRepository RefreshTokens { get; } = new();
@@ -77,6 +86,26 @@ public sealed class AuthTestContext
 
         Users.Add(user);
         return user;
+    }
+
+    /// <summary>Adds a hub admin and makes them the one who is signed in.</summary>
+    /// <param name="username">The username.</param>
+    /// <returns>The hub admin.</returns>
+    public User SignInHubAdmin(string username = "boss")
+    {
+        User hubAdmin = AddHubAdmin(username);
+        CurrentUser.SignIn(hubAdmin.Id, Guid.NewGuid());
+        return hubAdmin;
+    }
+
+    /// <summary>Adds a user whose only role is hub admin.</summary>
+    /// <param name="username">The username.</param>
+    /// <returns>The hub admin.</returns>
+    public User AddHubAdmin(string username)
+    {
+        User hubAdmin = AddUser(username, conferenceRole: null);
+        GiveRole(hubAdmin, App.HubCode, AppRole.HubAdmin);
+        return hubAdmin;
     }
 
     /// <summary>Gives a user one of the roles in <see cref="Apps"/>.</summary>

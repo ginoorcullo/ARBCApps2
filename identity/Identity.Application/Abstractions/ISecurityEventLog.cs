@@ -23,12 +23,42 @@ public interface ISecurityEventLog
     /// <param name="createdBy">Who created it (a hub admin, or the system identity for the first hub admin).</param>
     void AccountCreated(Guid userId, Guid createdBy);
 
-    /// <summary>A person was given a role in an app, instead of none or another one.</summary>
+    /// <summary>An account was turned off, which also ended its sessions and cancelled its reset codes.</summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="turnedOffBy">The hub admin who did it.</param>
+    void AccountTurnedOff(Guid userId, Guid turnedOffBy);
+
+    /// <summary>An account was turned on again.</summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="turnedOnBy">The hub admin who did it.</param>
+    void AccountTurnedOn(Guid userId, Guid turnedOnBy);
+
+    /// <summary>A person who had no role in an app was given one.</summary>
     /// <param name="userId">The person.</param>
     /// <param name="appCode">The app.</param>
     /// <param name="roleName">The role they have now.</param>
     /// <param name="givenBy">Who gave it (a hub admin, or the system identity for the first hub admin).</param>
     void RoleGiven(Guid userId, string appCode, string roleName, Guid givenBy);
+
+    /// <summary>A person's role in an app was replaced by another one.</summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="appCode">The app.</param>
+    /// <param name="oldRoleName">The role they had.</param>
+    /// <param name="newRoleName">The role they have now.</param>
+    /// <param name="changedBy">The hub admin who did it.</param>
+    void RoleChanged(Guid userId, string appCode, string oldRoleName, string newRoleName, Guid changedBy);
+
+    /// <summary>A person's role in an app was removed. Its row is deleted, so this is the only record of who did it.</summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="appCode">The app.</param>
+    /// <param name="roleName">The role they had.</param>
+    /// <param name="removedBy">The hub admin who did it.</param>
+    void RoleRemoved(Guid userId, string appCode, string roleName, Guid removedBy);
+
+    /// <summary>A hub admin created a password reset code for someone.</summary>
+    /// <param name="userId">Whose password it resets.</param>
+    /// <param name="createdBy">The hub admin.</param>
+    void ResetCodeCreated(Guid userId, Guid createdBy);
 
     /// <summary>A user changed their password.</summary>
     /// <param name="userId">The user.</param>

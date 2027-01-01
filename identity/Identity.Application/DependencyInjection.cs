@@ -1,4 +1,5 @@
 using FluentValidation;
+using Identity.Application.Accounts;
 using Identity.Application.Auth;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Application;
@@ -26,6 +27,7 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         services.AddScoped<SessionTokenFactory>();
+        services.AddScoped<HubAdminGuard>();
 
         return services;
     }

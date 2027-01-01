@@ -82,4 +82,52 @@ public class UserRoleTests
 
         Assert.That(user.RoleIn("Conference"), Is.Null);
     }
+
+    [Test]
+    public void RemoveRole_TakesAwayOnlyTheRoleInThatApp()
+    {
+        User user = NewUser();
+        user.GiveRole(Conference.FindRole("Host")!);
+        user.GiveRole(Hub.FindRole(AppRole.HubAdmin)!);
+
+        bool removed = user.RemoveRole("conference");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(removed, Is.True);
+            Assert.That(user.RoleIn("conference"), Is.Null);
+            Assert.That(user.RoleIn(App.HubCode), Is.EqualTo("Admin"));
+        });
+    }
+
+    [Test]
+    public void RemoveRole_WithoutOne_ChangesNothing()
+    {
+        User user = NewUser();
+        user.GiveRole(Conference.FindRole("Host")!);
+
+        bool removed = user.RemoveRole(App.HubCode);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(removed, Is.False);
+            Assert.That(user.Roles, Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void IsHubAdmin_OnlyWithTheRoleInTheHub()
+    {
+        User user = NewUser();
+        user.GiveRole(Conference.FindRole("Admin")!);
+        bool asConferenceAdmin = user.IsHubAdmin;
+
+        user.GiveRole(Hub.FindRole(AppRole.HubAdmin)!);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asConferenceAdmin, Is.False);
+            Assert.That(user.IsHubAdmin, Is.True);
+        });
+    }
 }

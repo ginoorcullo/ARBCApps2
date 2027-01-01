@@ -23,8 +23,25 @@ public sealed partial class LoggerSecurityEventLog(ILogger<LoggerSecurityEventLo
     public void AccountCreated(Guid userId, Guid createdBy) => LogAccountCreated(userId, createdBy);
 
     /// <inheritdoc />
+    public void AccountTurnedOff(Guid userId, Guid turnedOffBy) => LogAccountTurnedOff(userId, turnedOffBy);
+
+    /// <inheritdoc />
+    public void AccountTurnedOn(Guid userId, Guid turnedOnBy) => LogAccountTurnedOn(userId, turnedOnBy);
+
+    /// <inheritdoc />
     public void RoleGiven(Guid userId, string appCode, string roleName, Guid givenBy) =>
         LogRoleGiven(userId, roleName, appCode, givenBy);
+
+    /// <inheritdoc />
+    public void RoleChanged(Guid userId, string appCode, string oldRoleName, string newRoleName, Guid changedBy) =>
+        LogRoleChanged(userId, appCode, oldRoleName, newRoleName, changedBy);
+
+    /// <inheritdoc />
+    public void RoleRemoved(Guid userId, string appCode, string roleName, Guid removedBy) =>
+        LogRoleRemoved(userId, roleName, appCode, removedBy);
+
+    /// <inheritdoc />
+    public void ResetCodeCreated(Guid userId, Guid createdBy) => LogResetCodeCreated(userId, createdBy);
 
     /// <inheritdoc />
     public void PasswordChanged(Guid userId) => LogPasswordChanged(userId);
@@ -64,4 +81,19 @@ public sealed partial class LoggerSecurityEventLog(ILogger<LoggerSecurityEventLo
 
     [LoggerMessage(EventId = 1009, Level = LogLevel.Information, Message = "User {UserId} was given the role {RoleName} in app {AppCode} by {GivenBy}.")]
     private partial void LogRoleGiven(Guid userId, string roleName, string appCode, Guid givenBy);
+
+    [LoggerMessage(EventId = 1010, Level = LogLevel.Information, Message = "User {UserId} was turned off by {TurnedOffBy}.")]
+    private partial void LogAccountTurnedOff(Guid userId, Guid turnedOffBy);
+
+    [LoggerMessage(EventId = 1011, Level = LogLevel.Information, Message = "User {UserId} was turned on by {TurnedOnBy}.")]
+    private partial void LogAccountTurnedOn(Guid userId, Guid turnedOnBy);
+
+    [LoggerMessage(EventId = 1012, Level = LogLevel.Information, Message = "The role of user {UserId} in app {AppCode} was changed from {OldRoleName} to {NewRoleName} by {ChangedBy}.")]
+    private partial void LogRoleChanged(Guid userId, string appCode, string oldRoleName, string newRoleName, Guid changedBy);
+
+    [LoggerMessage(EventId = 1013, Level = LogLevel.Information, Message = "User {UserId} lost the role {RoleName} in app {AppCode}; removed by {RemovedBy}.")]
+    private partial void LogRoleRemoved(Guid userId, string roleName, string appCode, Guid removedBy);
+
+    [LoggerMessage(EventId = 1014, Level = LogLevel.Information, Message = "A password reset code for user {UserId} was created by {CreatedBy}.")]
+    private partial void LogResetCodeCreated(Guid userId, Guid createdBy);
 }

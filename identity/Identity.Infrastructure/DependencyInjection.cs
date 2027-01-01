@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetCodeRepository, PasswordResetCodeRepository>();
         services.AddScoped<IAppRepository, AppRepository>();
         services.AddScoped<IAccountQueries, AccountQueries>();
+        services.AddScoped<IAppQueries, AppQueries>();
 
         services.AddDbContext<IdentityDbContext>((serviceProvider, options) => options
             .UseNpgsql(

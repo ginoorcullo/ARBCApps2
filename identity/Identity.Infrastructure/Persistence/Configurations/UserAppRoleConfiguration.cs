@@ -16,7 +16,10 @@ internal sealed class UserAppRoleConfiguration : IEntityTypeConfiguration<UserAp
         // This key is what allows only one role per app.
         builder.HasKey(r => new { r.UserId, r.AppCode });
         builder.Property(r => r.AppCode).HasMaxLength(App.MaxCodeLength).ValueGeneratedNever();
-        builder.Property(r => r.RoleName).HasMaxLength(AppRole.MaxNameLength).IsRequired();
+
+        // An update carries the role it replaces, so when two hub admins change the same person's role at the same moment,
+        // the second one is told, instead of silently overwriting the first.
+        builder.Property(r => r.RoleName).HasMaxLength(AppRole.MaxNameLength).IsRequired().IsConcurrencyToken();
 
         // Two columns, so the database itself refuses a role that belongs to another app.
         builder.HasOne<AppRole>()

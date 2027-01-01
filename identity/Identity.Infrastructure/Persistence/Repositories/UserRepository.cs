@@ -37,6 +37,12 @@ public sealed class UserRepository(IdentityDbContext context) : IUserRepository
         context.UserAppRoles.AnyAsync(r => r.AppCode == App.HubCode && r.RoleName == AppRole.HubAdmin, cancellationToken);
 
     /// <inheritdoc />
+    public Task<int> CountOtherActiveHubAdminsAsync(Guid userId, CancellationToken cancellationToken) =>
+        context.Users.CountAsync(
+            u => u.Id != userId && u.IsActive && u.Roles.Any(r => r.AppCode == App.HubCode && r.RoleName == AppRole.HubAdmin),
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
         context.Users.AnyAsync(u => u.Email == email, cancellationToken);
 
