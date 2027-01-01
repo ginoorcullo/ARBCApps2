@@ -25,20 +25,22 @@ public class ControllerLayoutTests
     public void OneTimeTearDown() => _factory.Dispose();
 
     [Test]
-    public void OnlyTheAuthControllerExists()
+    public void OnlyTheseControllersExist()
     {
         string[] controllers = _actions.Select(a => a.ControllerName).Distinct().Order().ToArray();
 
-        Assert.That(controllers, Is.EqualTo(new[] { "Auth" }));
+        Assert.That(controllers, Is.EqualTo(new[] { "Accounts", "Apps", "Auth" }));
     }
 
-    [Test]
-    public void AuthController_HasSevenActionsUnderApiIdentityAuth()
+    [TestCase("Accounts", 6)]
+    [TestCase("Apps", 2)]
+    [TestCase("Auth", 7)]
+    public void EachController_HasItsActionsUnderItsOwnAddress(string controller, int count)
     {
-        List<ControllerActionDescriptor> auth = _actions.Where(a => a.ControllerName == "Auth").ToList();
+        List<ControllerActionDescriptor> actions = _actions.Where(a => a.ControllerName == controller).ToList();
 
-        Assert.That(auth, Has.Count.EqualTo(7));
-        Assert.That(auth.Select(a => a.AttributeRouteInfo?.Template),
-            Has.All.StartsWith("api/identity/auth").IgnoreCase);
+        Assert.That(actions, Has.Count.EqualTo(count));
+        Assert.That(actions.Select(a => a.AttributeRouteInfo?.Template),
+            Has.All.StartsWith($"api/identity/{controller}").IgnoreCase);
     }
 }

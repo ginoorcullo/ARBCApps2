@@ -89,6 +89,32 @@ public class UserRepositoryTests : DatabaseTestBase
     }
 
     [Test]
+    public async Task CountOtherActiveHubAdminsAsync_CountsOnlyOthersWhoCanStillDoIt()
+    {
+        User boss = await SaveUserAsync("hub", "Admin");
+        IdentityDbContext context = NewContext();
+        User second = User.Create("Ben", "Cruz", "ben@example.com", "ben", "hash").Value;
+        User turnedOff = User.Create("Carla", "Diaz", "carla@example.com", "carla", "hash").Value;
+        User conferenceAdmin = User.Create("Dan", "Evora", "dan@example.com", "dan", "hash").Value;
+        await TestRoles.GiveAsync(context, second, "hub", "Admin");
+        await TestRoles.GiveAsync(context, turnedOff, "hub", "Admin");
+        await TestRoles.GiveAsync(context, conferenceAdmin, "conference", "Admin");
+        turnedOff.TurnOff();
+        context.Users.AddRange(second, turnedOff, conferenceAdmin);
+        await context.SaveChangesAsync(CancellationToken.None);
+        UserRepository repository = new(NewContext());
+
+        int besideBoss = await repository.CountOtherActiveHubAdminsAsync(boss.Id, CancellationToken.None);
+        int besideTurnedOff = await repository.CountOtherActiveHubAdminsAsync(turnedOff.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(besideBoss, Is.EqualTo(1));
+            Assert.That(besideTurnedOff, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public async Task EmailAndUsernameExistsAsync_IgnoreCase()
     {
         await SaveUserAsync();

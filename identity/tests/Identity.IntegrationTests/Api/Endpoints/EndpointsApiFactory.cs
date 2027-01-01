@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -24,6 +25,10 @@ namespace Identity.IntegrationTests.Api.Endpoints;
 /// <param name="environment">The hosting environment name.</param>
 public class EndpointsApiFactory(string environment = "Development") : ApiFactory(environment)
 {
+    // Hashing is slow on purpose (about 0.1 second), and nearly every test adds accounts with the same password. Signing in
+    // still checks the password against this hash for real.
+    private readonly ConcurrentDictionary<string, string> _hashes = new();
+
     /// <summary>Extra service changes a test class wants.</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
 
@@ -68,7 +73,7 @@ public class EndpointsApiFactory(string environment = "Development") : ApiFactor
         IPasswordHasher hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
         IdentityDbContext context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
 
-        User user = User.Create(username, "Tester", $"{username}@example.com", username, hasher.Hash(password)).Value;
+        User user = User.Create(username, "Tester", $"{username}@example.com", username, _hashes.GetOrAdd(password, hasher.Hash)).Value;
         context.Users.Add(user);
         await GiveRolesAsync(context, user, roles);
         await context.SaveChangesAsync(CancellationToken.None);
@@ -88,7 +93,10 @@ public class EndpointsApiFactory(string environment = "Development") : ApiFactor
         await context.SaveChangesAsync(CancellationToken.None);
     }
 
-    /// <summary>Turns an account off with SQL, because no use case does it yet.</summary>
+    /// <summary>
+    /// Turns an account off with SQL, so nothing else happens: its sessions and codes stay as they are. A test can then show that
+    /// being off is enough to refuse them.
+    /// </summary>
     /// <param name="userId">The account.</param>
     /// <returns>A task that completes when it is off.</returns>
     public async Task TurnOffAsync(Guid userId)

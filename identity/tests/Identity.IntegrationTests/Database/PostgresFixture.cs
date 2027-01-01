@@ -24,7 +24,11 @@ public sealed class PostgresFixture
     {
         try
         {
-            _container = new PostgreSqlBuilder("postgres:17").Build();
+            // Neon sorts text by character code unless a query says otherwise, so "de la Cruz" comes after "Zamora". The
+            // image would sort like a dictionary, and hide a query that forgets to say so.
+            _container = new PostgreSqlBuilder("postgres:17")
+                .WithEnvironment("POSTGRES_INITDB_ARGS", "--locale=C.UTF-8")
+                .Build();
             await _container.StartAsync(CancellationToken.None);
         }
         catch (Exception exception)

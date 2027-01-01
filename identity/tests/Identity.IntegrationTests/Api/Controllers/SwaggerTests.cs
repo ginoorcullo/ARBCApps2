@@ -37,6 +37,14 @@ public class SwaggerTests
             "post /api/identity/auth/change-password",
             "post /api/identity/auth/forgot-password",
             "post /api/identity/auth/reset-password",
+            "get /api/identity/apps",
+            "get /api/identity/apps/{app}/people",
+            "get /api/identity/accounts",
+            "post /api/identity/accounts",
+            "put /api/identity/accounts/{id}/roles/{app}",
+            "delete /api/identity/accounts/{id}/roles/{app}",
+            "put /api/identity/accounts/{id}/active",
+            "post /api/identity/accounts/{id}/reset-code",
         }));
     }
 
