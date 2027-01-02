@@ -265,10 +265,10 @@ One stage at a time, guided. No connection string, key or password in a chat, is
 
 ### Tools and documents
 
-- [ ] T091 [P] [US2] In `.github/workflows/conference-ci.yml`, give the container job `HubToken__Issuer`, a throwaway public key and `Identity__BaseUrl` instead of `Auth__SigningKey`
-- [ ] T092 [P] [US2] Update `CONF/tools/Test-Walkthrough.ps1`: new parameter `-Identity`; sign-in, accounts, passwords and sign-out go to identity; the owner signs in as a hub admin who is also Admin in Conference. New checks: an account without a role gets 403 in Conference, a Conference Admin who isn't a hub admin can't create accounts, and `/api/conference/auth/login` is 404. At the end it turns its test accounts off. New switch `-CheckShutOut`: turn an account off, wait 16 minutes, and expect its token, live connection and renewal to be refused (SC-005)
-- [ ] T093 [P] [US2] Update `CONF/README.md` (sign-in moved, settings, first account, walkthrough, refresh of the testing copy with the unused tables), `Conference.Api.http` and the Swagger description
-- [ ] T094 [US2] Prove that the tests of T082, T083 and T089 in `CONF-IT/` can fail. Run everything, build both images, and follow quickstart steps 1 to 5. Check the diff for secrets. Commit in parts: tokens, speakers, removal, migration, tools
+- [X] T091 [P] [US2] In `.github/workflows/conference-ci.yml`, give the container job `HubToken__Issuer`, a throwaway public key and `Identity__BaseUrl` instead of `Auth__SigningKey`
+- [X] T092 [P] [US2] Update `CONF/tools/Test-Walkthrough.ps1`: new parameter `-Identity`; sign-in, accounts, passwords and sign-out go to identity; the owner signs in as a hub admin who is also Admin in Conference. New checks: an account without a role gets 403 in Conference, a Conference Admin who isn't a hub admin can't create accounts, and `/api/conference/auth/login` is 404. At the end it turns its test accounts off. New switch `-CheckShutOut`: turn an account off, wait 16 minutes, and expect its token, live connection and renewal to be refused (SC-005)
+- [X] T093 [P] [US2] Update `CONF/README.md` (sign-in moved, settings, first account, walkthrough, refresh of the testing copy with the unused tables), `Conference.Api.http` and the Swagger description
+- [X] T094 [US2] Prove that the tests of T082, T083 and T089 in `CONF-IT/` can fail. Run everything, build both images, and follow quickstart steps 1 to 5. Check the diff for secrets. Commit in parts: tokens, speakers, removal, migration, tools
 - [ ] T095 [US2] In `documentation/todo.md`, tick "Shared JWT validation setup". OWNER: approve the push and pull request 4, then merge
 
 **Checkpoint**: Conference on `main` has no sign-in of its own. The hosted one is still the old version

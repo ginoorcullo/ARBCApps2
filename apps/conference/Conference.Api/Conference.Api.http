@@ -1,86 +1,7 @@
 @Conference.Api_HostAddress = http://localhost:5174
-# Paste the accessToken and refreshToken from the login (or refresh) response here.
+# Sign in at identity: run its login request (identity/Identity.Api/Identity.Api.http) and paste the accessToken here.
+# The account needs a role in Conference. The token lasts 15 minutes.
 @accessToken = paste-access-token-here
-@refreshToken = paste-refresh-token-here
-
-### Auth: sign in (email or username). Copy accessToken into @accessToken above.
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/login
-Content-Type: application/json
-
-{
-  "login": "admin",
-  "password": "your-password"
-}
-
-### Auth: current user
-
-GET {{Conference.Api_HostAddress}}/api/conference/auth/me
-Accept: application/json
-Authorization: Bearer {{accessToken}}
-
-### Auth: create an account (Admin token in @accessToken). accessLevel is "Speaker", "CoHost", "Host" or "Admin".
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/signup
-Content-Type: application/json
-Authorization: Bearer {{accessToken}}
-
-{
-  "firstName": "Ben",
-  "lastName": "Cruz",
-  "email": "ben@example.com",
-  "username": "ben",
-  "password": "correct horse battery",
-  "accessLevel": "Host"
-}
-
-### Auth: renew the tokens. Copy the new pair from the response; the old refresh token stops working.
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/refresh-token
-Content-Type: application/json
-
-{
-  "refreshToken": "{{refreshToken}}"
-}
-
-### Auth: sign out (ends the session of this refresh token; always 204)
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/logout
-Content-Type: application/json
-
-{
-  "refreshToken": "{{refreshToken}}"
-}
-
-### Auth: change my password (signed in). Other sessions end; this one keeps working.
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/change-password
-Content-Type: application/json
-Authorization: Bearer {{accessToken}}
-
-{
-  "currentPassword": "your-password",
-  "newPassword": "your-new-password"
-}
-
-### Auth: forgot password. Always 202. In Development the code is written to the API console (a Warning).
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/forgot-password
-Content-Type: application/json
-
-{
-  "email": "admin@example.com"
-}
-
-### Auth: reset password with the code from the console. Every session of the account ends.
-
-POST {{Conference.Api_HostAddress}}/api/conference/auth/reset-password
-Content-Type: application/json
-
-{
-  "code": "paste-reset-code-here",
-  "newPassword": "your-new-password"
-}
 
 ### Questions: submit (no token needed). askedBy is optional; leave it out or blank for an anonymous question.
 ### church is optional too (feature 013, at most 60 characters); only Hosts and Admins see it, never the display.
@@ -214,7 +135,8 @@ GET {{Conference.Api_HostAddress}}/api/conference/presentations
 Accept: application/json
 Authorization: Bearer {{accessToken}}
 
-### Speaker accounts (Admin only, feature 017): an Admin token gets 200; a Speaker's gets 403
+### Speakers (Admin only, feature 017): an Admin token gets 200; a Speaker's gets 403.
+### The names come from identity: 503 Speakers.Unavailable means that it doesn't answer.
 
 GET {{Conference.Api_HostAddress}}/api/conference/presentations/speakers
 Accept: application/json
@@ -287,7 +209,7 @@ GET {{Conference.Api_HostAddress}}/health
 
 ### CORS preflight as the local web app sends it. Expect 204 with Access-Control-Allow-Origin: http://localhost:5173.
 
-OPTIONS {{Conference.Api_HostAddress}}/api/conference/auth/me
+OPTIONS {{Conference.Api_HostAddress}}/api/conference/display/switch
 Origin: http://localhost:5173
 Access-Control-Request-Method: GET
 Access-Control-Request-Headers: authorization
