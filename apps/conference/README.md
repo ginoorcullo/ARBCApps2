@@ -123,10 +123,6 @@ Set these as environment variables on Render (`__` marks nesting). Details are i
 | `PresentationStorage__Bucket` | `conference-hub` |
 | `PresentationStorage__AccessKeyId`, `PresentationStorage__SecretAccessKey` | `<R2 token limited to that bucket>` |
 
-> **The first release with the hub's sign-in** has its own order: add the new variables, release, check every role, and only then
-> change the connection string and delete `Auth__SigningKey`. Follow step 8 of
-> [identity's quickstart](../../identity/specs/001-identity-api/quickstart.md).
-
 The workflow reads the GitHub environment `conference-hub`: secrets `NEON_DIRECT_DATABASE_URL` and
 `RENDER_DEPLOY_HOOK_URL`, and variable `API_URL`.
 
@@ -143,21 +139,19 @@ The copy gets no new production data by itself. To refresh it:
 2. In Neon, use "Reset from parent" on the `conference-hub` branch. If you create the branch again instead, turn its
    auto-delete (expiration) off, or Neon removes it and the service loses its database. Both ways also remove identity's
    database. [Identity's README](../../identity/README.md#after-reset-from-parent) has the steps to bring it back.
-3. Reset the role's password on the branch again if needed, and repeat the check that production refuses the branch's
-   credentials (quickstart step 6.1). Update the connection strings on Render and GitHub if the password changed.
+3. Reset the password of the branch's own role again if needed, and repeat the check that production refuses the branch's
+   credentials (quickstart step 6.1).
 4. With the **branch** selected, run the clean-up SQL in
    [specs/001-move-to-hub/data-model.md](specs/001-move-to-hub/data-model.md). It blanks guests' names and churches, and
    deletes copied sessions and reset codes.
-5. Resume the Render service.
-6. Bring identity back. Its accounts are copied again from the account tables in this copy (`users.*` and `reference.Access`).
-   Conference itself no longer uses those tables, but they must stay for that.
+5. Bring identity back, with the steps in [its README](../../identity/README.md#after-reset-from-parent). They also make a new
+   `conference_app` login, which Conference can't work without. The accounts are copied again from the account tables in this copy
+   (`users.*` and `reference.Access`). Conference itself no longer uses those tables, but they must stay for that.
+6. Resume the Render service, if you haven't yet.
 
 [tools/Initialize-NeonBranch.ps1](tools/Initialize-NeonBranch.ps1) does the checks and the clean-up in steps 3 and 4,
-then copies the two connection strings for you to paste. It stops before changing anything if a string belongs to the
-wrong branch. Reset the password first. It needs Docker.
-
-Its string for Render signs in with the branch's own role. Once Conference uses `conference_app`, don't paste that one: take the
-string that identity's `Initialize-IdentityDatabase.ps1` copies for `conference_app`.
+then copies the connection string for GitHub. It stops before changing anything if a string belongs to the wrong branch. Reset the
+password first. It needs Docker. The string for Render comes from step 5, because Conference signs in as `conference_app`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File apps/conference/tools/Initialize-NeonBranch.ps1
@@ -173,7 +167,7 @@ powershell -ExecutionPolicy Bypass -File apps/conference/tools/Test-Walkthrough.
 ```
 
 Add `-CheckShutOut` to also check that someone whose account is turned off is locked out. That takes about 16 minutes more,
-because an access token works until it runs out.
+because an access token works until it runs out. Identity may be asleep by then, so the last checks can take another minute.
 
 **Only run it on the testing services, never on ones that real users use:** each run leaves five "Walkthrough" accounts behind,
 turned off, and six test questions, and briefly switches the display.

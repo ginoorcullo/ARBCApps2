@@ -23,7 +23,7 @@ Applies to how the database, APIs, web app and files are hosted and deployed.
 - **Each service signs in with its own limited role** (`identity_app`, `conference_app`). It reads and writes its own rows, can't
   open the other service's database, and can't create, change or drop a table. Make these roles with SQL
   (`identity/tools/Initialize-IdentityDatabase.ps1`), never in Neon's console: a role made there can read every database of the
-  project. Conference switches to `conference_app` at the end of step 4.
+  project.
 - **Migrations use the role that owns the database**, the branch's own role. Always the same one: the limited roles only get
   rights to new tables that this role creates. Its connection string is a GitHub secret and is never set on Render.
 - Keep EF Core's default naming (PascalCase tables and columns). Quote identifiers when writing raw SQL.
