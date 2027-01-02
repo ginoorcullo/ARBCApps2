@@ -11,7 +11,6 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// </summary>
 public class DisplayTests
 {
-    private const string Password = "correct horse battery";
     private EndpointsApiFactory _factory = null!; // Assigned in OneTimeSetUp before any test runs.
     private HttpClient _host = null!;
     private HttpClient _display = null!;
@@ -36,10 +35,8 @@ public class DisplayTests
     public async Task SetUpAsync()
     {
         await _factory.ResetDatabaseAsync();
-        await _factory.SeedUserAsync("admin", Password, AccessId.Admin);
-        await _factory.SeedUserAsync("host", Password, AccessId.Host);
-        EndpointsApiFactory.UseToken(_host, (await EndpointsApiFactory.LoginAsync(_host, "host", Password)).AccessToken);
-        EndpointsApiFactory.UseToken(_display, (await EndpointsApiFactory.LoginAsync(_display, "admin", Password)).AccessToken);
+        EndpointsApiFactory.SignIn(_host, AccessId.Host);
+        EndpointsApiFactory.SignIn(_display, AccessId.Admin);
     }
 
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response) =>
@@ -227,7 +224,7 @@ public class DisplayTests
         // A second factory is a fresh API process on the same database, like Render waking the app up.
         using EndpointsApiFactory restarted = new();
         using HttpClient display = restarted.CreateClient();
-        EndpointsApiFactory.UseToken(display, (await EndpointsApiFactory.LoginAsync(display, "admin", Password)).AccessToken);
+        EndpointsApiFactory.SignIn(display, AccessId.Admin);
 
         JsonElement shown = await ReadDisplayAsync(display);
 

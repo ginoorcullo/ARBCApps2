@@ -8,7 +8,6 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// <summary>User Story 6 end to end: hosts save a full new queue order (quickstart rows 4–6 and 13).</summary>
 public class QueueOrderTests
 {
-    private const string Password = "correct horse battery";
     private EndpointsApiFactory _factory = null!; // Assigned in OneTimeSetUp before any test runs.
     private HttpClient _host = null!;
     private HttpClient _otherHost = null!;
@@ -36,12 +35,9 @@ public class QueueOrderTests
     public async Task SetUpAsync()
     {
         await _factory.ResetDatabaseAsync();
-        await _factory.SeedUserAsync("admin", Password, AccessId.Admin);
-        await _factory.SeedUserAsync("host", Password, AccessId.Host);
-        await _factory.SeedUserAsync("host2", Password, AccessId.Host);
-        EndpointsApiFactory.UseToken(_host, (await EndpointsApiFactory.LoginAsync(_host, "host", Password)).AccessToken);
-        EndpointsApiFactory.UseToken(_otherHost, (await EndpointsApiFactory.LoginAsync(_otherHost, "host2", Password)).AccessToken);
-        EndpointsApiFactory.UseToken(_display, (await EndpointsApiFactory.LoginAsync(_display, "admin", Password)).AccessToken);
+        EndpointsApiFactory.SignIn(_host, AccessId.Host);
+        EndpointsApiFactory.SignIn(_otherHost, AccessId.Host);
+        EndpointsApiFactory.SignIn(_display, AccessId.Admin);
     }
 
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response) =>

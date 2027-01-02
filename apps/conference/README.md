@@ -4,12 +4,15 @@ Conference guests send questions to the speakers. Hosts and co-hosts sort them, 
 venue screen, and speakers upload and present their pages. This folder holds the back end; the React screens come
 later in `web/src/apps/conference/`.
 
+**Signing in is not here.** [Identity](../../identity/README.md) has the accounts, passwords and roles, and makes the access
+tokens. Conference only checks them, and looks at the person's role in Conference. Guests need no account.
+
 ## Layout
 
 ```text
 Conference.Domain/          entities and business rules
 Conference.Application/     use cases (MediatR commands and queries, validators)
-Conference.Infrastructure/  EF Core, migrations, sign-in, R2 presentation storage
+Conference.Infrastructure/  EF Core, migrations, R2 presentation storage, speaker names from identity
 Conference.Api/             controllers, live-update hubs, startup; Dockerfile and Conference.Api.http
 tests/
   Conference.UnitTests/         domain and application tests, no Docker
@@ -19,7 +22,8 @@ specs/                      feature specs, starting with 001-move-to-hub
 ```
 
 Endpoints are under `/api/conference/`, live updates under `/hubs/conference/`, and the health check is `/health`.
-The full list is in [specs/001-move-to-hub/contracts/http-api.md](specs/001-move-to-hub/contracts/http-api.md).
+The full list is in [specs/001-move-to-hub/contracts/http-api.md](specs/001-move-to-hub/contracts/http-api.md), except that
+everything under `/api/conference/auth/` has moved to identity's `/api/identity/auth/`.
 
 ## Prerequisites
 
@@ -44,19 +48,27 @@ no settings or secrets: they start throwaway containers and never touch a hosted
 
 Settings go in `dotnet user-secrets`, never in a file. **This repository is public.**
 
-```powershell
-dotnet user-secrets set "ConnectionStrings:Default" "<local connection string>" --project apps/conference/Conference.Api
-dotnet user-secrets set "Auth:SigningKey" "<any random key>" --project apps/conference/Conference.Api
-dotnet run --project apps/conference/Conference.Api --launch-profile http
-```
+1. **Set up identity first**, with the steps in [its README](../../identity/README.md#run-it-locally). Its key script also gives
+   Conference the public key. Leave identity running: you need it to sign in and for the list of speakers. Everything else in
+   Conference works without it.
+2. **Give yourself a role in Conference**, for example `Admin`. The first hub admin has none. Use "give a role" in
+   [Identity.Api.http](../../identity/Identity.Api/Identity.Api.http), then sign in again, because the role is in the token.
+3. **Save Conference's own setting, create its tables and start it.** Use another database than identity's:
+
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:Default" "<local connection string>" --project apps/conference/Conference.Api
+   dotnet ef database update --project apps/conference/Conference.Infrastructure --startup-project apps/conference/Conference.Api
+   dotnet run --project apps/conference/Conference.Api --launch-profile http
+   ```
 
 Swagger then opens at `http://localhost:5174/swagger`, and `Conference.Api/Conference.Api.http` has a request for
-every endpoint.
+every endpoint. Both need an access token from identity.
 
 | Setting | Notes |
 | --- | --- |
 | `ConnectionStrings:Default` | A PostgreSQL database of your own, such as a personal Neon branch. It must include `SSL Mode=Require`. Never production |
-| `Auth:SigningKey` | Base64 of at least 32 random bytes: `openssl rand -base64 32` |
+| `HubToken:PublicKeys:0` | Identity's public key. `New-SigningKey.ps1 -Local` sets it. Not a secret |
+| `HubToken:Issuer`, `Identity:BaseUrl` | Already set for local use, in `appsettings.Development.json` |
 | `ConnectionStrings:Migrations` | Optional: your database's direct (non-pooled) string, used only by `dotnet ef database update` |
 | `PresentationStorage:*` | Optional in Development: unset keeps presentations in memory |
 
@@ -64,10 +76,6 @@ Startup stops with a clear message when a required setting is missing or invalid
 
 > The project kept its `UserSecretsId` from the old repository, so secrets you set there apply here too. Check that
 > neither connection string points at production before you run the API or `dotnet ef database update`.
-
-An empty database needs its first Admin. Set `BootstrapAdmin:FirstName`, `LastName`, `Email`, `Username` and
-`Password` in user-secrets, then run
-`dotnet run --project apps/conference/Conference.Api -- seed-admin`.
 
 ## Migrations
 
@@ -106,12 +114,18 @@ Set these as environment variables on Render (`__` marks nesting). Details are i
 
 | Variable | Value |
 | --- | --- |
-| `ConnectionStrings__Default` | `<conference-hub branch, pooled string, .NET format>`, ending in `SSL Mode=VerifyFull;Channel Binding=Require` |
-| `Auth__SigningKey` | `<new random key, not the old service's>` |
+| `ConnectionStrings__Default` | `<string for conference_app>`, as [Initialize-IdentityDatabase.ps1](../../identity/tools/Initialize-IdentityDatabase.ps1) copies it. Never the string that runs migrations |
+| `HubToken__Issuer` | `arbc-hub-test`, the same as identity's |
+| `HubToken__PublicKeys__0` | `<public key>`, the same as identity's. Not a secret |
+| `Identity__BaseUrl` | `<identity's https address>` |
 | `Cors__AllowedOrigins__0` | `https://localhost:5173`, then the hub's web addresses as `__1`, `__2`. An `http://` address stops the API at startup outside Development |
 | `PresentationStorage__AccountId` | `<Cloudflare account ID>`: only the 32 characters, not the bucket's web address |
 | `PresentationStorage__Bucket` | `conference-hub` |
 | `PresentationStorage__AccessKeyId`, `PresentationStorage__SecretAccessKey` | `<R2 token limited to that bucket>` |
+
+> **The first release with the hub's sign-in** has its own order: add the new variables, release, check every role, and only then
+> change the connection string and delete `Auth__SigningKey`. Follow step 8 of
+> [identity's quickstart](../../identity/specs/001-identity-api/quickstart.md).
 
 The workflow reads the GitHub environment `conference-hub`: secrets `NEON_DIRECT_DATABASE_URL` and
 `RENDER_DEPLOY_HOOK_URL`, and variable `API_URL`.
@@ -135,10 +149,15 @@ The copy gets no new production data by itself. To refresh it:
    [specs/001-move-to-hub/data-model.md](specs/001-move-to-hub/data-model.md). It blanks guests' names and churches, and
    deletes copied sessions and reset codes.
 5. Resume the Render service.
+6. Bring identity back. Its accounts are copied again from the account tables in this copy (`users.*` and `reference.Access`).
+   Conference itself no longer uses those tables, but they must stay for that.
 
 [tools/Initialize-NeonBranch.ps1](tools/Initialize-NeonBranch.ps1) does the checks and the clean-up in steps 3 and 4,
 then copies the two connection strings for you to paste. It stops before changing anything if a string belongs to the
 wrong branch. Reset the password first. It needs Docker.
+
+Its string for Render signs in with the branch's own role. Once Conference uses `conference_app`, don't paste that one: take the
+string that identity's `Initialize-IdentityDatabase.ps1` copies for `conference_app`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File apps/conference/tools/Initialize-NeonBranch.ps1
@@ -146,15 +165,18 @@ powershell -ExecutionPolicy Bypass -File apps/conference/tools/Initialize-NeonBr
 
 ### Check every role after a release
 
-[tools/Test-Walkthrough.ps1](tools/Test-Walkthrough.ps1) signs in as an Admin, plays every role against the hosted
-service, and ends with `RESULT: <n> OK, 0 failed`:
+[tools/Test-Walkthrough.ps1](tools/Test-Walkthrough.ps1) plays every role against the hosted services, and ends with
+`RESULT: <n> OK, 0 failed`. Sign in as a hub admin who is also Admin in Conference:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File apps/conference/tools/Test-Walkthrough.ps1 -Api <service address>
+powershell -ExecutionPolicy Bypass -File apps/conference/tools/Test-Walkthrough.ps1 -Api <Conference's address> -Identity <identity's address>
 ```
 
-**Only run it on the testing copy, never on a service real users use:** each run leaves three "Walkthrough" accounts and
-six test questions behind, and briefly switches the display.
+Add `-CheckShutOut` to also check that someone whose account is turned off is locked out. That takes about 16 minutes more,
+because an access token works until it runs out.
+
+**Only run it on the testing services, never on ones that real users use:** each run leaves five "Walkthrough" accounts behind,
+turned off, and six test questions, and briefly switches the display.
 
 ## Where this came from
 

@@ -31,8 +31,7 @@ the access token is described in [identity's contract](../identity/specs/001-ide
 - **Proxy headers:** call `AddRenderForwardedHeaders()`, and put `app.UseForwardedHeaders()` first in the pipeline.
 
 Conference is the working example: [Program.cs](../apps/conference/Conference.Api/Program.cs) and
-[DependencyInjection.cs](../apps/conference/Conference.Infrastructure/DependencyInjection.cs). The exception is sign-in: until it
-switches over later in step 4, Conference still makes and checks its own tokens.
+[DependencyInjection.cs](../apps/conference/Conference.Infrastructure/DependencyInjection.cs).
 
 | Setting | The app doesn't start when |
 | --- | --- |

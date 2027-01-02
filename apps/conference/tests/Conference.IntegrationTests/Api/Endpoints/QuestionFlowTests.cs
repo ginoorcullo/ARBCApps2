@@ -16,10 +16,8 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// </summary>
 public class QuestionFlowTests
 {
-    private const string Password = "correct horse battery";
     private EndpointsApiFactory _factory = null!; // Assigned in OneTimeSetUp before any test runs.
     private HttpClient _client = null!;
-    private Guid _hostId;
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
@@ -40,15 +38,9 @@ public class QuestionFlowTests
     {
         EndpointsApiFactory.UseToken(_client, null);
         await _factory.ResetDatabaseAsync();
-        await _factory.SeedUserAsync("admin", Password, AccessId.Admin);
-        _hostId = await _factory.SeedUserAsync("host", Password, AccessId.Host);
     }
 
-    private async Task SignInAsync(string username)
-    {
-        TestTokens tokens = await EndpointsApiFactory.LoginAsync(_client, username, Password);
-        EndpointsApiFactory.UseToken(_client, tokens.AccessToken);
-    }
+    private void SignIn(AccessId level) => EndpointsApiFactory.SignIn(_client, level);
 
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
@@ -103,7 +95,7 @@ public class QuestionFlowTests
     [Test]
     public async Task SignedInHost_CanSubmitToo()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await SubmitAsync(new { question = "Hosts ask too?" });
 
@@ -141,7 +133,7 @@ public class QuestionFlowTests
         using HttpResponseMessage submitted = await SubmitAsync(new { question = "Why?", askedBy = "Ana", church = "  Grace Baptist  " });
         JsonElement created = await BodyAsync(submitted);
         int id = created.GetProperty("id").GetInt32();
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         using HttpResponseMessage queue = await _client.PostAsync($"/api/conference/questions/{id}/queue", null);
         Assert.That(queue.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
@@ -213,7 +205,8 @@ public class QuestionFlowTests
     public async Task Audit_GuestIsSystemIdentity_HostIsTheirOwnId()
     {
         int guestQuestion = await SubmitIdAsync("From a guest?");
-        await SignInAsync("host");
+        Guid hostId = Guid.NewGuid();
+        EndpointsApiFactory.SignIn(_client, AccessId.Host, hostId);
         int hostQuestion = await SubmitIdAsync("From a host?");
 
         QuestionPool guest = await StoredAsync(guestQuestion);
@@ -221,7 +214,7 @@ public class QuestionFlowTests
         Assert.Multiple(() =>
         {
             Assert.That(guest.CreatedBy, Is.EqualTo(SystemIdentity.Id));
-            Assert.That(host.CreatedBy, Is.EqualTo(_hostId));
+            Assert.That(host.CreatedBy, Is.EqualTo(hostId));
         });
     }
 
@@ -236,12 +229,12 @@ public class QuestionFlowTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
-    [TestCase("host")]
-    [TestCase("admin")]
-    public async Task HostOrAdmin_ListsSubmittedQuestions(string username)
+    [TestCase(AccessId.Host)]
+    [TestCase(AccessId.Admin)]
+    public async Task HostOrAdmin_ListsSubmittedQuestions(AccessId level)
     {
         int id = await SubmitIdAsync("Listed?");
-        await SignInAsync(username);
+        SignIn(level);
 
         using HttpResponseMessage response = await _client.GetAsync("/api/conference/questions");
 
@@ -254,7 +247,7 @@ public class QuestionFlowTests
     public async Task List_ResponseHasNoAuditFields()
     {
         await SubmitIdAsync("Audit fields hidden?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await _client.GetAsync("/api/conference/questions");
 
@@ -266,7 +259,7 @@ public class QuestionFlowTests
     [Test]
     public async Task List_UnknownStatus_Returns400InvalidStatus()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await _client.GetAsync("/api/conference/questions?status=foo");
 
@@ -282,7 +275,7 @@ public class QuestionFlowTests
     public async Task GetById_KnownId_ReturnsIt()
     {
         int id = await SubmitIdAsync("Find me?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await _client.GetAsync($"/api/conference/questions/{id}");
 
@@ -293,7 +286,7 @@ public class QuestionFlowTests
     [Test]
     public async Task GetById_UnknownId_Returns404NotFound()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await _client.GetAsync("/api/conference/questions/999999");
 
@@ -308,7 +301,7 @@ public class QuestionFlowTests
     [Test]
     public async Task GetById_NotANumber_Returns404()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await _client.GetAsync("/api/conference/questions/abc");
 
@@ -340,7 +333,7 @@ public class QuestionFlowTests
     public async Task Queue_ThreeQuestions_GetPositions1To3_InOrder()
     {
         int a = await SubmitIdAsync("A?"), b = await SubmitIdAsync("B?"), c = await SubmitIdAsync("C?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         JsonElement[] queued = [await ActOkAsync(a, "queue"), await ActOkAsync(b, "queue"), await ActOkAsync(c, "queue")];
 
@@ -355,7 +348,7 @@ public class QuestionFlowTests
     public async Task Queue_AlreadyQueued_Returns409NotWaiting()
     {
         int a = await SubmitIdAsync("A?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         await ActOkAsync(a, "queue");
 
         using HttpResponseMessage again = await ActAsync(a, "queue");
@@ -367,7 +360,7 @@ public class QuestionFlowTests
     public async Task Reject_Waiting_HidesItFromTheDefaultList_AndItCannotBeQueued()
     {
         int a = await SubmitIdAsync("Spam?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         JsonElement rejected = await ActOkAsync(a, "reject");
         using HttpResponseMessage list = await _client.GetAsync("/api/conference/questions");
@@ -385,7 +378,7 @@ public class QuestionFlowTests
     [Test]
     public async Task Queue_AtTheLimit_Returns409QueueFull()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         for (int i = 1; i <= 10; i++)
         {
             await ActOkAsync(await SubmitIdAsync($"Q{i}?"), "queue");
@@ -400,7 +393,7 @@ public class QuestionFlowTests
     [Test]
     public async Task Queue_UnknownId_Returns404()
     {
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await ActAsync(999999, "queue");
 
@@ -419,7 +412,7 @@ public class QuestionFlowTests
     public async Task Done_First_MovesTheOthersUp_SendBack_ThenRequeueGoesToTheEnd()
     {
         int a = await SubmitIdAsync("A?"), b = await SubmitIdAsync("B?"), c = await SubmitIdAsync("C?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         foreach (int id in new[] { a, b, c })
         {
             await ActOkAsync(id, "queue");
@@ -444,7 +437,7 @@ public class QuestionFlowTests
     public async Task DoneOrSendBack_WaitingQuestion_Returns409NotInQueue(string action)
     {
         int a = await SubmitIdAsync("A?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
 
         using HttpResponseMessage response = await ActAsync(a, action);
 
@@ -455,7 +448,7 @@ public class QuestionFlowTests
     public async Task Reject_DoneQuestion_Returns409AlreadyClosed()
     {
         int a = await SubmitIdAsync("A?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         await ActOkAsync(a, "queue");
         await ActOkAsync(a, "done");
 
@@ -469,12 +462,11 @@ public class QuestionFlowTests
     [Test]
     public async Task CoHost_QueuesAndRejectsWaiting_ButCannotRejectQueued()
     {
-        await _factory.SeedUserAsync("cohost", Password, AccessId.CoHost);
         int a = await SubmitIdAsync("A?");
         int b = await SubmitIdAsync("B?");
-        await SignInAsync("host");
+        SignIn(AccessId.Host);
         await ActOkAsync(await SubmitIdAsync("Already queued?"), "queue");
-        await SignInAsync("cohost");
+        SignIn(AccessId.CoHost);
 
         JsonElement queued = await ActOkAsync(a, "queue");
         JsonElement rejected = await ActOkAsync(b, "reject");

@@ -1,4 +1,6 @@
+using Conference.Infrastructure.Identity;
 using Conference.Infrastructure.Presentations.Storage;
+using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -18,9 +20,6 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
     public const string PlaceholderConnectionString =
         "Host=localhost;Database=placeholder;Username=placeholder;Password=placeholder;SSL Mode=Require";
 
-    /// <summary>A test-only signing key (32 zero bytes, Base64). Never use it outside tests.</summary>
-    public const string TestSigningKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-
     /// <summary>
     /// The one origin the API accepts browser calls from in tests. HTTPS, so it is also valid outside Development
     /// (feature 006, research R10).
@@ -32,6 +31,11 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
     /// same instance stand for one API restarting on the same bucket.
     /// </summary>
     public InMemoryObjectStorage Storage { get; init; } = new(TimeProvider.System);
+
+    /// <summary>
+    /// Identity, as this host sees it. Out of reach unless a test says otherwise, and never a real network call.
+    /// </summary>
+    public FakeIdentity Identity { get; } = new();
 
     /// <summary>
     /// Settings that override everything else. Added last, so they beat appsettings and any developer
@@ -51,7 +55,9 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
     protected virtual IDictionary<string, string?> Overrides => new Dictionary<string, string?>
     {
         ["ConnectionStrings:Default"] = PlaceholderConnectionString,
-        ["Auth:SigningKey"] = TestSigningKey,
+        ["HubToken:Issuer"] = TestHubTokens.Issuer,
+        ["HubToken:PublicKeys:0"] = TestHubTokens.PublicKey,
+        ["Identity:BaseUrl"] = "https://identity.example.test",
         ["Cors:AllowedOrigins:0"] = TestOrigin,
         ["QuestionSubmitLimits:PerGuestPermitLimit"] = "100000",
         ["QuestionSubmitLimits:PerNetworkPermitLimit"] = "100000",
@@ -70,6 +76,7 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
         {
             services.RemoveAll<IObjectStorage>();
             services.AddSingleton<IObjectStorage>(Storage);
+            services.AddHttpClient(IdentitySpeakerDirectory.ClientName).ConfigurePrimaryHttpMessageHandler(() => Identity);
         });
     }
 }

@@ -171,12 +171,16 @@ jobs:
       # PresentationStorage is required outside Development. These placeholders only let the API start: ServiceUrl
       # points at a .invalid host, so the presentation loader never reaches Cloudflare and just retries in the
       # background, which /health doesn't wait for.
+      # Conference only checks tokens, so it gets a public key. The private half is never saved.
       - name: Start container
         run: |
+          public_key=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | openssl pkey -pubout -outform DER | base64 -w 0)
           docker run -d --name conference-api -p 10000:10000 \
             -e PORT=10000 \
             -e "ConnectionStrings__Default=Host=localhost;Database=ci;Username=ci;Password=ci;SSL Mode=Require" \
-            -e "Auth__SigningKey=$(openssl rand -base64 32)" \
+            -e "HubToken__Issuer=arbc-hub-ci" \
+            -e "HubToken__PublicKeys__0=$public_key" \
+            -e "Identity__BaseUrl=https://identity.ci.invalid" \
             -e "Cors__AllowedOrigins__0=https://ci.invalid" \
             -e "PresentationStorage__AccountId=ci" \
             -e "PresentationStorage__Bucket=ci" \

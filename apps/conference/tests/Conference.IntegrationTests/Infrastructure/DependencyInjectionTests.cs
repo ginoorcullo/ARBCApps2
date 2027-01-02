@@ -1,5 +1,6 @@
 using Conference.Application.Abstractions;
 using Conference.Infrastructure;
+using Conference.Infrastructure.Identity;
 using Conference.Infrastructure.Persistence;
 using Conference.Infrastructure.Presentations;
 using Conference.Infrastructure.Presentations.Storage;
@@ -13,14 +14,18 @@ using Microsoft.Extensions.Options;
 
 namespace Conference.IntegrationTests.Infrastructure;
 
-/// <summary>Checks how AddInfrastructure wires the database context and presentation storage. Never connects.</summary>
+/// <summary>Checks how AddInfrastructure wires the database context, presentation storage and the call to identity. Never connects.</summary>
 public class DependencyInjectionTests
 {
     private const string Placeholder = "Host=localhost;Database=x;Username=x;Password=x;SSL Mode=Require";
 
     private static ServiceProvider BuildProvider(string environment = "Development", Dictionary<string, string?>? extra = null)
     {
-        Dictionary<string, string?> settings = new() { ["ConnectionStrings:Default"] = Placeholder };
+        Dictionary<string, string?> settings = new()
+        {
+            ["ConnectionStrings:Default"] = Placeholder,
+            ["Identity:BaseUrl"] = "https://identity.example.test",
+        };
         foreach (KeyValuePair<string, string?> setting in extra ?? [])
         {
             settings[setting.Key] = setting.Value;
@@ -31,6 +36,7 @@ public class DependencyInjectionTests
         ServiceCollection services = new();
         services.AddInfrastructure(configuration, new TestHostEnvironment(environment));
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(Guid.NewGuid()));
+        services.AddSingleton<ICallerAccessToken>(new NoCallerToken());
         // The API registers these; the presentation store needs them.
         services.AddSingleton(new PresentationOptions());
         services.AddLogging();
@@ -106,6 +112,26 @@ public class DependencyInjectionTests
             Assert.That(refused?.Message, Does.Not.Contain("PresentationStorage:AccessKeyId"));
             Assert.That(refused?.Message, Does.Not.Contain("key-id-value"), "never a value");
         });
+    }
+
+    [Test]
+    public void SpeakerDirectory_AsksIdentity_AndWaits20SecondsAtMost()
+    {
+        using ServiceProvider provider = BuildProvider();
+        using IServiceScope scope = provider.CreateScope();
+        using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(IdentitySpeakerDirectory.ClientName);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scope.ServiceProvider.GetRequiredService<ISpeakerDirectory>(), Is.InstanceOf<IdentitySpeakerDirectory>());
+            Assert.That(client.BaseAddress, Is.EqualTo(new Uri("https://identity.example.test")));
+            Assert.That(client.Timeout, Is.EqualTo(TimeSpan.FromSeconds(20)));
+        });
+    }
+
+    private sealed class NoCallerToken : ICallerAccessToken
+    {
+        public string? Value => null;
     }
 
     private sealed class TestHostEnvironment(string environmentName) : IHostEnvironment

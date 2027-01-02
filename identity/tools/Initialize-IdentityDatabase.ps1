@@ -123,7 +123,7 @@ try {
 
     $ownerUrl = Get-Url $owner $owner.Login $owner.Password $owner.Server $owner.Database
     $state = "$(Invoke-Sql $ownerUrl $stateSql)" -split '\|'
-    if ($script:sqlExit -eq 2) { Stop-Script "Could not sign in. Copy the string again. $script:soFar" }
+    if ($script:sqlExit -eq 2) { Stop-Script "Could not sign in to database '$($owner.Database)' as '$($owner.Login)'. Copy the string again. $script:soFar" }
     if ($script:sqlExit -ne 0 -or $state.Count -ne 5) { Stop-Script "Could not read what is there. $script:soFar" }
     if ($state[0] -ne 't') { Stop-Script "Database '$($owner.Database)' doesn't have Conference's tables. Choose the right one in Neon's Connect window. $script:soFar" }
     if ($state[1] -ne 't') { Stop-Script "'$($owner.Login)' doesn't own database '$($owner.Database)'. Choose the role that owns it, which also runs the migrations. $script:soFar" }
@@ -168,14 +168,14 @@ try {
     $service = $services | Where-Object Login -EQ $chosen
     if (-not $service) { Stop-Script "There is no login '$chosen'. $script:soFar" }
 
-    $copied = Read-Url "3) Neon > Connect: branch conference-hub, role $($service.Login). Click Reset password, and copy the new string"
+    $copied = Read-Url "3) Neon > Connect: branch conference-hub, role $($service.Login). Click Reset password. Its window shows only the password, so close it and copy the whole string from the Connect window"
     if ($copied.Login -ne $service.Login) { Stop-Script "The string is for the role '$($copied.Login)'. $script:soFar" }
     if ((($copied.Server -split '\.')[0] -replace '-pooler$') -ne $computeId) { Stop-Script "The string is not for the conference-hub branch. $script:soFar" }
 
     # Render uses the pooled address, so that one is checked.
     $pooledServer = $owner.Server -replace '^([^.]+)', '$1-pooler'
     $answer = "$(Invoke-Sql (Get-Url $owner $service.Login $copied.Password $pooledServer $service.Own) (Get-LimitSql $service.Schema))"
-    if ($script:sqlExit -ne 0) { Stop-Script "$($service.Login) can't sign in with this password. $script:soFar" }
+    if ($script:sqlExit -ne 0) { Stop-Script "Could not sign in to database '$($service.Own)' as '$($service.Login)' with this password. $script:soFar" }
     if ($answer -ne 't') { Stop-Script "$($service.Login) doesn't have exactly the rights it should. Don't use it yet. $script:soFar" }
     Assert-Refused (Get-Url $owner $service.Login $copied.Password $owner.Server $service.Other) $service.Login $service.Other
     Write-Host "OK: $($service.Login) signs in with the new password, and has only its own rights." -ForegroundColor Green

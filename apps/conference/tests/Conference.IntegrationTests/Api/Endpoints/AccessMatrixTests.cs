@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Conference.IntegrationTests.Api.Hubs;
 using Conference.Domain.References;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -13,17 +12,11 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// (FR-003, FR-004, SC-005).
 /// </summary>
 /// <remarks>
-/// Each level is a real account, stored in the database and signed in through the API, so the token is the one a
-/// browser gets, and <c>/me</c> and change password can find the user. A Speaker can't be made through signup
-/// (FR-016), so the accounts are stored directly.
-/// <para>
 /// "Allowed" means "past the policy": any answer but 401 or 403. Requests use an unknown id or a harmless body, so
 /// nothing a later row depends on changes.
-/// </para>
 /// </remarks>
 public class AccessMatrixTests
 {
-    private const string Password = "correct horse battery";
     private const int UnknownId = 999_999;
 
     private static readonly AccessId[] SignedInLevels = [AccessId.Admin, AccessId.Host, AccessId.CoHost, AccessId.Speaker];
@@ -35,20 +28,12 @@ public class AccessMatrixTests
     private static readonly Guid UnknownGuid = Guid.Parse("0f0e0d0c-0b0a-0908-0706-050403020100");
 
     private EndpointsApiFactory _factory = null!; // Assigned in OneTimeSetUp before any test runs.
-    private readonly Dictionary<AccessId, string> _tokens = [];
 
     [OneTimeSetUp]
     public async Task OneTimeSetUpAsync()
     {
         _factory = new EndpointsApiFactory();
         await _factory.ResetDatabaseAsync();
-        using HttpClient login = _factory.CreateClient();
-        foreach (AccessId level in SignedInLevels)
-        {
-            string username = $"matrix-{level.ToString().ToLowerInvariant()}";
-            await _factory.SeedUserAsync(username, Password, level);
-            _tokens[level] = (await EndpointsApiFactory.LoginAsync(login, username, Password)).AccessToken;
-        }
     }
 
     [OneTimeTearDown]
@@ -82,9 +67,6 @@ public class AccessMatrixTests
             new("GET", "/api/conference/display/switch", null, PoolSifters),
             new("PUT", "/api/conference/display/switch", new { isLive = false }, QueueManagers),
             new("GET", "/api/conference/display", null, AdminOnly),
-            new("POST", "/api/conference/auth/signup", new { }, AdminOnly),
-            new("GET", "/api/conference/auth/me", null, Everyone),
-            new("POST", "/api/conference/auth/change-password", new { currentPassword = "not the password", newPassword = "another long password" }, Everyone),
             // Feature 016, contracts/presentations-api.md "Access matrix". Unknown ids and an invalid start keep the
             // shared in-memory store unchanged.
             new("GET", "/api/conference/presentations", null, Presenters),
@@ -97,7 +79,7 @@ public class AccessMatrixTests
             new("GET", "/api/conference/presentations/screen", null, Presenters),
             new("PUT", "/api/conference/presentations/screen", new { presentationId = UnknownGuid, pageNumber = 1 }, Presenters),
             new("DELETE", "/api/conference/presentations/screen", null, Presenters),
-            // Feature 017: the Speaker accounts, for an Admin's upload on their behalf.
+            // Feature 017: the Speakers, for an Admin's upload on their behalf. Identity is out of reach, so 503.
             new("GET", "/api/conference/presentations/speakers", null, AdminOnly),
         ];
 
@@ -116,7 +98,7 @@ public class AccessMatrixTests
     public async Task Endpoint_AnswersByLevel(Row row, AccessId? level)
     {
         using HttpClient client = _factory.CreateClient();
-        EndpointsApiFactory.UseToken(client, level is AccessId signedIn ? _tokens[signedIn] : null);
+        EndpointsApiFactory.UseToken(client, level is AccessId signedIn ? TestHubTokens.Issue(signedIn) : null);
         using HttpRequestMessage request = new(new HttpMethod(row.Method), row.Path)
         {
             Content = row.Body is null ? null : JsonContent.Create(row.Body),
@@ -139,28 +121,12 @@ public class AccessMatrixTests
         }
     }
 
-    [TestCase(AccessId.Admin, "Admin")]
-    [TestCase(AccessId.Host, "Host")]
-    [TestCase(AccessId.CoHost, "CoHost")]
-    [TestCase(AccessId.Speaker, "Speaker")]
-    public async Task Me_ReportsTheLevel(AccessId level, string expected)
-    {
-        using HttpClient client = _factory.CreateClient();
-        EndpointsApiFactory.UseToken(client, _tokens[level]);
-
-        using HttpResponseMessage response = await client.GetAsync("/api/conference/auth/me");
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.That(body.RootElement.GetProperty("accessLevel").GetString(), Is.EqualTo(expected));
-    }
-
     [TestCase(AccessId.CoHost)]
     [TestCase(AccessId.Host)]
     [TestCase(AccessId.Admin)]
     public async Task Hub_ConnectsForPoolSifters(AccessId level)
     {
-        await using HubTestClient client = HubTestClient.Create(_factory, _tokens[level]);
+        await using HubTestClient client = HubTestClient.Create(_factory, TestHubTokens.Issue(level));
 
         await client.Connection.StartAsync();
 
@@ -170,7 +136,7 @@ public class AccessMatrixTests
     [Test]
     public async Task Hub_RefusesSpeaker()
     {
-        await using HubTestClient client = HubTestClient.Create(_factory, _tokens[AccessId.Speaker]);
+        await using HubTestClient client = HubTestClient.Create(_factory, TestHubTokens.Issue(AccessId.Speaker));
 
         Assert.That(async () => await client.Connection.StartAsync(), Throws.Exception.With.Message.Contains("403"));
     }

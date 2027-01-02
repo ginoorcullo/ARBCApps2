@@ -1,12 +1,12 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Conference.Api.RateLimiting;
-using Conference.Application.Auth;
-using Conference.Application.Auth.Login;
 using Conference.Application.Questions;
+using Conference.Application.Questions.GetQuestion;
 using Conference.Application.Questions.SubmitQuestion;
-using Conference.Domain.Users;
+using Conference.Domain.References;
 using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -213,7 +213,8 @@ public class QuestionSubmitLimitTests
     public async Task OtherEndpoints_AreNotLimited()
     {
         List<HttpStatusCode> health = [];
-        List<HttpStatusCode> logins = [];
+        List<HttpStatusCode> hostReads = [];
+        string hostToken = TestHubTokens.Issue(AccessId.Host);
         for (int i = 0; i < 5; i++)
         {
             using HttpRequestMessage healthRequest = new(HttpMethod.Get, "/health");
@@ -221,20 +222,18 @@ public class QuestionSubmitLimitTests
             using HttpResponseMessage healthResponse = await _client.SendAsync(healthRequest);
             health.Add(healthResponse.StatusCode);
 
-            using HttpRequestMessage loginRequest = new(HttpMethod.Post, "/api/conference/auth/login")
-            {
-                Content = JsonContent.Create(new { login = "host", password = "wrong-password" }),
-            };
-            loginRequest.Headers.Add(ForwardedHeadersSetup.ClientAddressHeader, Network);
-            using HttpResponseMessage loginResponse = await _client.SendAsync(loginRequest);
-            logins.Add(loginResponse.StatusCode);
+            using HttpRequestMessage hostRequest = new(HttpMethod.Get, "/api/conference/questions/1");
+            hostRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", hostToken);
+            hostRequest.Headers.Add(ForwardedHeadersSetup.ClientAddressHeader, Network);
+            using HttpResponseMessage hostResponse = await _client.SendAsync(hostRequest);
+            hostReads.Add(hostResponse.StatusCode);
         }
 
-        // 401 shows each sign-in reached the controller: a Host is never locked out by the guest limit (FR-019).
+        // A Host on the same network as the guests is never locked out by the guest limit (FR-019).
         Assert.Multiple(() =>
         {
             Assert.That(health, Is.All.EqualTo(HttpStatusCode.OK));
-            Assert.That(logins, Is.All.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(hostReads, Is.All.EqualTo(HttpStatusCode.OK));
         });
     }
 
@@ -383,8 +382,8 @@ public class QuestionSubmitLimitTests
     }
 
     /// <summary>
-    /// Answers the two commands these tests send, without handlers or a database: a submitted question is created,
-    /// and every sign-in fails. Hand-written, because the project has no mocking package.
+    /// Answers the two requests these tests send, without handlers or a database: a submitted question is created,
+    /// and every question that is asked for exists. Hand-written, because the project has no mocking package.
     /// </summary>
     private sealed class FakeSender : ISender
     {
@@ -394,7 +393,8 @@ public class QuestionSubmitLimitTests
             {
                 SubmitQuestionCommand command => Result.Success(
                     new QuestionDto(1, command.Question, command.AskedBy, command.Church, "Waiting", DateTime.UtcNow, null)),
-                LoginCommand => Result.Failure<AuthTokens>(AuthErrors.InvalidCredentials),
+                GetQuestionQuery query => Result.Success(
+                    new QuestionDto(query.Id, "Is it there?", null, null, "Waiting", DateTime.UtcNow, null)),
                 _ => throw new InvalidOperationException($"FakeSender has no answer for {request.GetType().Name}."),
             };
             return Task.FromResult((TResponse)response);

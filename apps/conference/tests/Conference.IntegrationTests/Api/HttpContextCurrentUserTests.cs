@@ -20,12 +20,11 @@ public class HttpContextCurrentUserTests
     }
 
     [Test]
-    public void SignedInUser_ReportsSubAndSid()
+    public void SignedInUser_ReportsSubAndName()
     {
         Guid userId = Guid.CreateVersion7();
-        Guid sessionId = Guid.CreateVersion7();
         ClaimsPrincipal principal = new(new ClaimsIdentity(
-            [new Claim("sub", userId.ToString()), new Claim("sid", sessionId.ToString())],
+            [new Claim("sub", userId.ToString()), new Claim("name", "Ana Cruz")],
             authenticationType: "Bearer"));
 
         HttpContextCurrentUser currentUser = CurrentUserFor(principal);
@@ -34,7 +33,7 @@ public class HttpContextCurrentUserTests
         {
             Assert.That(currentUser.IsAuthenticated, Is.True);
             Assert.That(currentUser.UserId, Is.EqualTo(userId));
-            Assert.That(currentUser.SessionId, Is.EqualTo(sessionId));
+            Assert.That(currentUser.Name, Is.EqualTo("Ana Cruz"));
         });
     }
 
@@ -59,11 +58,22 @@ public class HttpContextCurrentUserTests
     public void NoRoleClaim_GivesNoAccessLevel() =>
         Assert.That(CurrentUserFor(SignedInWithRole(null)).AccessLevel, Is.Null);
 
+    // The same token carries the roles of every app. Only Conference's own counts here.
+    [TestCase("role.hub")]
+    [TestCase("role.hymns")]
+    [TestCase("role")]
+    public void RoleInAnotherApp_GivesNoAccessLevel(string claim)
+    {
+        ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim(claim, "Admin")], authenticationType: "Bearer"));
+
+        Assert.That(CurrentUserFor(principal).AccessLevel, Is.Null);
+    }
+
     [Test]
     public void SignedOut_GivesNoAccessLevel()
     {
         // A role claim on an unauthenticated identity (no authentication type) doesn't count.
-        ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim("role", "Admin")]));
+        ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim("role.conference", "Admin")]));
 
         Assert.Multiple(() =>
         {
@@ -77,7 +87,7 @@ public class HttpContextCurrentUserTests
         List<Claim> claims = [new Claim("sub", Guid.CreateVersion7().ToString())];
         if (role is not null)
         {
-            claims.Add(new Claim("role", role));
+            claims.Add(new Claim("role.conference", role));
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "Bearer"));
@@ -92,7 +102,7 @@ public class HttpContextCurrentUserTests
         {
             Assert.That(currentUser.IsAuthenticated, Is.False);
             Assert.That(currentUser.UserId, Is.EqualTo(SystemIdentity.Id));
-            Assert.That(currentUser.SessionId, Is.Null);
+            Assert.That(currentUser.Name, Is.Null);
         });
     }
 

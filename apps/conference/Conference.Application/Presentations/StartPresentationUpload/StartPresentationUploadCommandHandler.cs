@@ -1,5 +1,4 @@
 using Conference.Application.Abstractions;
-using Conference.Application.Abstractions.Persistence;
 using Conference.Domain.Presentations;
 using MediatR;
 using Shared.Domain;
@@ -7,19 +6,18 @@ using Shared.Domain;
 namespace Conference.Application.Presentations.StartPresentationUpload;
 
 /// <summary>
-/// Works out whose presentation it will be, then keeps the upload (feature 016, research R5). The only database read in
-/// the whole flow: the Speaker's name is copied into the presentation here, so showing and turning pages never need
-/// the database (FR-021).
+/// Works out whose presentation it will be, then keeps the upload (feature 016, research R5). The Speaker's name is copied
+/// into the presentation here, so showing and turning pages never need to look it up (FR-021).
 /// </summary>
 /// <param name="currentUser">Who is uploading.</param>
-/// <param name="users">Looks up the Speaker.</param>
+/// <param name="speakers">Looks up the Speaker that an Admin chose.</param>
 /// <param name="store">Keeps the upload.</param>
 /// <param name="options">The limits.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="notifier">Tells open screens about a clean-up the store did on the way.</param>
 public sealed class StartPresentationUploadCommandHandler(
     ICurrentUser currentUser,
-    IUserQueries users,
+    ISpeakerDirectory speakers,
     IPresentationStore store,
     PresentationOptions options,
     TimeProvider timeProvider,
@@ -33,30 +31,22 @@ public sealed class StartPresentationUploadCommandHandler(
         int pageCount = request.PageCount ?? throw new InvalidOperationException("StartPresentationUploadCommand reached its handler without PageCount.");
 
         PresentationCaller caller = currentUser.ToCaller();
-        Guid? ownerId = caller switch
+        Result<Owner> owner = caller switch
         {
-            // A Speaker uploads for themselves only; naming anyone else is refused (FR-004).
-            { IsSpeaker: true } when request.SpeakerId is null || request.SpeakerId == caller.UserId => caller.UserId,
-            { IsSpeaker: true } => null,
             // An Admin must say which Speaker it's for; Admins have no presentation of their own (FR-008).
-            { IsAdmin: true } => request.SpeakerId,
-            _ => null,
+            { IsAdmin: true } => await FindSpeakerAsync(request.SpeakerId, cancellationToken),
+            // A Speaker uploads for themselves only; naming anyone else is refused (FR-004).
+            { IsSpeaker: true } when request.SpeakerId is null || request.SpeakerId == caller.UserId => Self(caller),
+            _ => Result.Failure<Owner>(PresentationErrors.NotYours),
         };
-
-        if (ownerId is null)
+        if (owner.IsFailure)
         {
-            return Result.Failure<UploadStartedDto>(caller.IsAdmin ? PresentationErrors.SpeakerNotFound : PresentationErrors.NotYours);
-        }
-
-        SpeakerDto? speaker = await users.GetSpeakerAsync(ownerId.Value, cancellationToken);
-        if (speaker is null)
-        {
-            return Result.Failure<UploadStartedDto>(PresentationErrors.SpeakerNotFound);
+            return Result.Failure<UploadStartedDto>(owner.Error);
         }
 
         Result<PresentationUpload> started = PresentationUpload.Start(
-            speaker.Id,
-            speaker.FullName,
+            owner.Value.Id,
+            owner.Value.Name,
             caller.UserId,
             caller.IsAdmin,
             fileName,
@@ -70,4 +60,35 @@ public sealed class StartPresentationUploadCommandHandler(
 
         return await store.StartUploadAsync(started.Value, cancellationToken).FinishAsync(notifier, cancellationToken);
     }
+
+    /// <summary>
+    /// The caller, by the name in their access token. Nothing is looked up, so a Speaker can upload during the event even
+    /// when identity can't be reached.
+    /// </summary>
+    private Result<Owner> Self(PresentationCaller caller) =>
+        Result.Success(new Owner(
+            caller.UserId,
+            currentUser.Name ?? throw new InvalidOperationException("The access token has no name. Identity always writes one.")));
+
+    private async Task<Result<Owner>> FindSpeakerAsync(Guid? speakerId, CancellationToken cancellationToken)
+    {
+        if (speakerId is null)
+        {
+            return Result.Failure<Owner>(PresentationErrors.SpeakerNotFound);
+        }
+
+        Result<IReadOnlyList<SpeakerDto>> everyone = await speakers.ListSpeakersAsync(cancellationToken);
+        if (everyone.IsFailure)
+        {
+            return Result.Failure<Owner>(everyone.Error);
+        }
+
+        SpeakerDto? speaker = everyone.Value.FirstOrDefault(candidate => candidate.Id == speakerId);
+        return speaker is null
+            ? Result.Failure<Owner>(PresentationErrors.SpeakerNotFound)
+            : Result.Success(new Owner(speaker.Id, speaker.FullName));
+    }
+
+    /// <summary>The Speaker the presentation will belong to.</summary>
+    private sealed record Owner(Guid Id, string Name);
 }

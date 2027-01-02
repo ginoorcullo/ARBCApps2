@@ -1,5 +1,4 @@
 using Conference.Api.Authentication;
-using Conference.Api.Commands;
 using Conference.Api.Hubs;
 using Conference.Api.Presentations;
 using Conference.Api.RateLimiting;
@@ -8,8 +7,6 @@ using Conference.Application;
 using Conference.Application.Abstractions;
 using Conference.Domain.References;
 using Conference.Infrastructure;
-using Conference.Infrastructure.Security;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
@@ -35,7 +32,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Paste the accessToken from POST /api/conference/auth/login.",
+        Description = "Paste the accessToken from identity (POST /api/identity/auth/login).",
     });
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
@@ -46,19 +43,9 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
-// Reset codes go to the console in Development only. Every other environment drops them until email delivery
-// exists, so live codes never land in hosted logs (FR-023, research R7).
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddSingleton<IPasswordResetSender, LoggingPasswordResetSender>();
-}
-else
-{
-    builder.Services.AddSingleton<IPasswordResetSender, NullPasswordResetSender>();
-}
-
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+builder.Services.AddScoped<ICallerAccessToken, HttpContextCallerAccessToken>();
 
 builder.Services.AddOptions<QueueOptions>()
     .Bind(builder.Configuration.GetSection(QueueOptions.SectionName))
@@ -85,13 +72,6 @@ builder.Services.AddQuestionSubmitLimiter();
 // The guest's real address and scheme behind Render's proxy (research R6, hosting.md).
 builder.Services.AddRenderForwardedHeaders();
 
-builder.Services.AddOptions<AuthOptions>()
-    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
-    .ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
-// Handlers take AuthOptions directly, so the Application layer needs no Options package (research R10).
-builder.Services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<AuthOptions>>().Value);
-
 // Browser access from the web app (feature 006, research R10). The policy reads the validated UiCorsOptions, not
 // raw configuration, so a bad allow-list stops startup. No credentials: tokens travel in headers, never cookies.
 builder.Services.AddUiCorsOptions(builder.Configuration);
@@ -112,11 +92,12 @@ builder.Services.AddPresentationLive();
 // GET /health for Render's health check and the UI's wake-up call. No database check, so it never wakes Neon (R11).
 builder.Services.AddHealthChecks();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-builder.Services.ConfigureOptions<JwtBearerSetup>();
+// Conference only checks access tokens, with the public key from its settings. Identity makes them.
+builder.Services.AddHubAuthentication(builder.Configuration, HubApp.Code);
+builder.Services.ConfigureOptions<LiveUpdatesTokenSetup>();
 builder.Services.AddAuthorization(options =>
 {
-    // The role claim holds the AccessId name, so the question policies come straight from the Domain's lists (R2).
+    // Conference's role claim holds the AccessId name, so the question policies come straight from the Domain's lists (R2).
     options.AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(nameof(AccessId.Admin)));
     options.AddPolicy(AuthPolicies.HostOrAdmin, policy => policy.RequireRole(RoleNames(AccessPermissions.QueueManagers)));
     options.AddPolicy(AuthPolicies.CoHostOrAbove, policy => policy.RequireRole(RoleNames(AccessPermissions.PoolSifters)));
@@ -126,13 +107,6 @@ builder.Services.AddAuthorization(options =>
 static string[] RoleNames(IEnumerable<AccessId> levels) => levels.Select(level => level.ToString()).ToArray();
 
 WebApplication app = builder.Build();
-
-// `dotnet run --project apps/conference/Conference.Api -- seed-admin` creates the first Admin and exits (FR-003a).
-// The web server never starts in this mode, and nothing creates accounts at normal startup.
-if (SeedAdminCommandRunner.IsRequested(args))
-{
-    return await SeedAdminCommandRunner.RunAsync(app.Services, app.Configuration, CancellationToken.None);
-}
 
 // Render sets RENDER_GIT_COMMIT, so the log shows which version is running (feature 010 research R5).
 string appCommit = app.Configuration["RENDER_GIT_COMMIT"] ?? "unknown";
@@ -166,13 +140,20 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-// WebSockets only: clients skip negotiation, so the browser sends no HTTP request here and needs no CORS (research R1).
-app.MapHub<QuestionsHub>(LiveUpdatesSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
-app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
+app.MapHub<QuestionsHub>(LiveUpdatesSetup.HubPath, ConfigureLiveConnection);
+app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, ConfigureLiveConnection);
 app.MapHealthWithCommit();
 
 await app.RunAsync();
-return 0;
+
+static void ConfigureLiveConnection(HttpConnectionDispatcherOptions options)
+{
+    // WebSockets only: clients skip negotiation, so the browser sends no HTTP request here and needs no CORS (research R1).
+    options.Transports = HttpTransportType.WebSockets;
+    // Otherwise a connection stays open for as long as the browser does, also for someone whose account was turned off. The
+    // screen connects again with its renewed token and reloads its data.
+    options.CloseOnAuthenticationExpiration = true;
+}
 
 // Exposes the entry point to the test project (WebApplicationFactory<Program> needs a public type).
 public partial class Program;

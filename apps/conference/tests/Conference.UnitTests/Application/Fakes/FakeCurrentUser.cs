@@ -14,18 +14,16 @@ public sealed class FakeCurrentUser : ICurrentUser
     public bool IsAuthenticated { get; set; }
 
     /// <inheritdoc />
-    public Guid? SessionId { get; set; }
+    public AccessId? AccessLevel { get; set; }
 
     /// <inheritdoc />
-    public AccessId? AccessLevel { get; set; }
+    public string? Name { get; set; }
 
     /// <summary>Signs a user in for the test.</summary>
     /// <param name="userId">The user.</param>
-    /// <param name="sessionId">Their session.</param>
-    public void SignIn(Guid userId, Guid sessionId)
+    public void SignIn(Guid userId)
     {
         UserId = userId;
-        SessionId = sessionId;
         IsAuthenticated = true;
     }
 }

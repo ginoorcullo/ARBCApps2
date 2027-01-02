@@ -71,15 +71,20 @@ dotnet ef migrations script --idempotent --project apps/conference/Conference.In
 
 One stage at a time. Never paste a connection string, password or private key into a chat, an issue or a screenshot.
 
+Open Render's form for the new service (step 4) before steps 2 and 3, and paste each value as soon as a script copies it. The
+scripts save nothing and clear the clipboard at the end, so a value that wasn't pasted has to be made again.
+
 1. **Database**: run `identity/tools/Initialize-IdentityDatabase.ps1`. It creates the database `identity` and the roles
    `identity_app` and `conference_app` on the `conference-hub` branch, and checks that each role is refused by the other
    database. The string it asks for must have the role that runs the migrations. Use the same role for the secret in step 5.
-2. **Password**: when the script asks for a role, type `identity_app`. Reset its password in Neon and copy the new string. The
-   script checks it and copies it in Render's format, for step 4. The password of `conference_app` comes in step 8.
+2. **Password**: when the script asks for a role, type `identity_app`. Reset its password in Neon. The reset window
+   shows only the password, so close it and copy the whole string from the Connect window. The script checks it and copies it in
+   Render's format, for step 4. The password of `conference_app` comes in step 8.
 3. **Keys**: run `identity/tools/New-SigningKey.ps1`. It puts the private key, then the public key, on the clipboard.
 4. **Render**: create a free web service from the repository with Dockerfile `identity/Identity.Api/Dockerfile`, auto-deploy
    off and health check `/health`. Fill in the settings from [contracts/configuration.md](contracts/configuration.md).
-5. **GitHub**: create the environment `identity-hub` for tags `identity-migrate-*`, with its two secrets and one variable.
+5. **GitHub**: create the environment `identity-hub` for tags `identity-migrate-*`, with its two secrets and one variable. GitHub
+   starts a new deployment rule as type Branch: change that to Tag, or the release is refused.
 6. **Required checks**: see that the three `Identity –` checks are in the ruleset. They were added when `identity/sign-in` was
    merged.
 

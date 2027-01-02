@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Conference.Application.Presentations;
 using Conference.Domain.References;
 using Conference.Infrastructure.Presentations;
 using Conference.Infrastructure.Presentations.Storage;
+using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -12,19 +14,18 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 
 /// <summary>
 /// Uploading and presenting through the real API (feature 016, US1, US4; contracts/presentations-api.md), and since
-/// feature 018 across a restart. The database is used only for the accounts; presentations are kept in the factory's
-/// in-memory bucket (<see cref="ApiFactory.Storage"/>), which a second factory can share to stand for a restart.
+/// feature 018 across a restart. Presentations are kept in the factory's in-memory bucket
+/// (<see cref="ApiFactory.Storage"/>), which a second factory can share to stand for a restart.
 /// </summary>
 public class PresentationFlowTests
 {
-    private const string Password = "correct horse battery";
-
     private EndpointsApiFactory _factory = null!; // Assigned in SetUp before each test.
+    private readonly Guid _speakerAId = Guid.NewGuid();
+    private readonly Guid _speakerBId = Guid.NewGuid();
+    private readonly Guid _hostId = Guid.NewGuid();
     private string _speakerA = null!;
     private string _speakerB = null!;
     private string _admin = null!;
-    private Guid _speakerBId;
-    private Guid _hostId;
 
     [SetUp]
     public async Task SetUpAsync()
@@ -32,14 +33,13 @@ public class PresentationFlowTests
         // A new API per test: the store is a singleton, so each test starts with nothing uploaded.
         _factory = new EndpointsApiFactory();
         await _factory.ResetDatabaseAsync();
-        await _factory.SeedUserAsync("speaker-a", Password, AccessId.Speaker);
-        _speakerBId = await _factory.SeedUserAsync("speaker-b", Password, AccessId.Speaker);
-        _hostId = await _factory.SeedUserAsync("host", Password, AccessId.Host);
-        await _factory.SeedUserAsync("admin", Password, AccessId.Admin);
-        using HttpClient login = _factory.CreateClient();
-        _speakerA = (await EndpointsApiFactory.LoginAsync(login, "speaker-a", Password)).AccessToken;
-        _speakerB = (await EndpointsApiFactory.LoginAsync(login, "speaker-b", Password)).AccessToken;
-        _admin = (await EndpointsApiFactory.LoginAsync(login, "admin", Password)).AccessToken;
+        _speakerA = TestHubTokens.Issue(AccessId.Speaker, _speakerAId, "speaker-a Tester");
+        _speakerB = TestHubTokens.Issue(AccessId.Speaker, _speakerBId, "speaker-b Tester");
+        _admin = TestHubTokens.Issue(AccessId.Admin);
+        // Who the Speakers are, as identity knows them. The host isn't in the list.
+        _factory.Identity.HasSpeakers(
+            new SpeakerDto(_speakerAId, "speaker-a", "Tester"),
+            new SpeakerDto(_speakerBId, "speaker-b", "Tester"));
     }
 
     [TearDown]
@@ -249,6 +249,42 @@ public class PresentationFlowTests
         {
             Assert.That(adminList.GetArrayLength(), Is.EqualTo(2));
             Assert.That(aList.GetArrayLength(), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Admin_ListingSpeakers_AsksIdentityAsThemselves()
+    {
+        using HttpClient admin = Client(_admin);
+
+        await JsonAsync(await admin.GetAsync("/api/conference/presentations/speakers"));
+
+        IdentityRequest asked = _factory.Identity.Requests.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked.Address, Is.EqualTo(new Uri("https://identity.example.test/api/identity/apps/conference/people?role=Speaker")));
+            Assert.That(asked.Authorization, Is.EqualTo($"Bearer {_admin}"));
+        });
+    }
+
+    [Test]
+    public async Task WhileIdentityIsAway_OnlyAnAdminsSpeakers_AreUnavailable()
+    {
+        _factory.Identity.Answers(HttpStatusCode.ServiceUnavailable);
+        using HttpClient admin = Client(_admin);
+        using HttpClient a = Client(_speakerA);
+
+        using HttpResponseMessage list = await admin.GetAsync("/api/conference/presentations/speakers");
+        using HttpResponseMessage upload = await admin.PostAsJsonAsync("/api/conference/presentations/uploads", new { speakerId = _speakerBId, fileName = "talk.pdf", pageCount = 1 });
+        JsonElement own = await UploadAsync(a, 1);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(await CodeAsync(list), Is.EqualTo("Speakers.Unavailable"));
+            Assert.That(upload.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That(await CodeAsync(upload), Is.EqualTo("Speakers.Unavailable"));
+            Assert.That(own.GetProperty("ownerName").GetString(), Is.EqualTo("speaker-a Tester"));
         });
     }
 

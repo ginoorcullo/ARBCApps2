@@ -6,7 +6,7 @@ namespace Conference.Api.Authentication;
 /// </summary>
 public static class AuthPolicies
 {
-    /// <summary>Only users holding the Admin access level (signup, FR-003; the display content, feature 009).</summary>
+    /// <summary>Only Admins: the display content (feature 009) and the list of Speakers (feature 017).</summary>
     public const string AdminOnly = "AdminOnly";
 
     /// <summary>

@@ -7,7 +7,7 @@ What we are doing now, what comes next, and what is parked for later.
 - Details of a feature belong in its spec folder, not here.
 - **This repo is public.** No secrets, personal data or production details in this file.
 
-Last reviewed: 2027-01-01.
+Last reviewed: 2027-01-02.
 
 ## Where we are
 
@@ -37,10 +37,11 @@ Then build:
 - [x] Write the spec, plan and tasks in `identity/specs/`
 - [x] Identity API: sign-in, refresh tokens, lockout, password reset, user management, roles per app
 - [x] Sign tokens with a private key (RS256)
-- [ ] Shared JWT validation setup in `shared/`; Conference only validates tokens and no longer issues them. Today it checks them with a shared secret (HS256).
+- [x] Shared JWT validation setup in `shared/`; Conference only validates tokens and no longer issues them
 - [x] Clean up expired refresh tokens. In identity, each successful sign-in removes the ones that have run out.
   - Delete only rows past their expiry date. Used tokens that haven't expired must stay: they are how a copied token is detected.
-- [ ] CI and migrate workflows, Render service and database schema for identity. The workflows and the setup scripts are ready; the hosting is not there yet.
+- [x] CI and migrate workflows, Render service and database schema for identity
+- [ ] Release Conference with the hub's sign-in to its testing service, and check every role there
 
 ## Step 5: web app, Conference pages and cutover
 
@@ -51,6 +52,7 @@ Then build:
 - [ ] Go through the old repo's pending to-do list and bring over what still applies
 - [ ] Conference pages in React
 - [ ] Cutover: point the hub at production data, move users to the new pages, retire the old service and its web app
+- [ ] After cutover: remove the five account tables that Conference no longer uses, and the `case_insensitive` collation. Write that migration by hand, because EF Core no longer knows them (see the migration `StopUsingUserTables`).
 
 ## Step 6: other apps
 

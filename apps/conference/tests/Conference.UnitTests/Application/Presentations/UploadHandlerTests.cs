@@ -7,7 +7,6 @@ using Conference.Application.Presentations.StartPresentationUpload;
 using Conference.UnitTests.Application.Fakes;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
-using Conference.Domain.Users;
 using Shared.Application;
 using Shared.Domain;
 
@@ -21,34 +20,30 @@ namespace Conference.UnitTests.Application.Presentations;
 public class UploadHandlerTests
 {
     private FakeCurrentUser currentUser = null!;
-    private FakeUserRepository userRepository = null!;
-    private FakeUserQueries users = null!;
+    private FakeSpeakerDirectory speakers = null!;
     private FakePresentationStore store = null!;
     private FakePresentationChangedNotifier notifier = null!;
-    private User speaker = null!;
-    private User host = null!;
+    private readonly SpeakerDto speaker = new(Guid.NewGuid(), "Maria", "Santos");
 
     [SetUp]
     public void SetUp()
     {
         currentUser = new FakeCurrentUser();
-        userRepository = new FakeUserRepository();
-        users = new FakeUserQueries(userRepository);
+        speakers = new FakeSpeakerDirectory();
         store = new FakePresentationStore();
         notifier = new FakePresentationChangedNotifier();
-        speaker = User.Create("Maria", "Santos", "maria@example.com", "maria", AccessId.Speaker, "hash").Value;
-        host = User.Create("Ben", "Cruz", "ben@example.com", "ben", AccessId.Host, "hash").Value;
-        userRepository.Users.AddRange([speaker, host]);
+        speakers.Speakers.Add(speaker);
     }
 
     private void SignInAs(Guid userId, AccessId level)
     {
-        currentUser.SignIn(userId, Guid.NewGuid());
+        currentUser.SignIn(userId);
         currentUser.AccessLevel = level;
+        currentUser.Name = "Maria Santos";
     }
 
     private StartPresentationUploadCommandHandler StartHandler() =>
-        new(currentUser, users, store, new PresentationOptions(), new FixedTimeProvider(), notifier);
+        new(currentUser, speakers, store, new PresentationOptions(), new FixedTimeProvider(), notifier);
 
     [Test]
     public async Task Speaker_StartsTheirOwnUpload()
@@ -80,7 +75,7 @@ public class UploadHandlerTests
         {
             Assert.That(result.Error, Is.EqualTo(PresentationErrors.NotYours));
             Assert.That(store.Calls, Is.Empty);
-            Assert.That(users.SpeakerLookups, Is.Zero);
+            Assert.That(speakers.Lookups, Is.Zero);
         });
     }
 
@@ -90,7 +85,7 @@ public class UploadHandlerTests
         SignInAs(Guid.NewGuid(), AccessId.Admin);
 
         Result<UploadStartedDto> none = await StartHandler().Handle(new StartPresentationUploadCommand(null, "talk.pdf", 3), CancellationToken.None);
-        Result<UploadStartedDto> aHost = await StartHandler().Handle(new StartPresentationUploadCommand(host.Id, "talk.pdf", 3), CancellationToken.None);
+        Result<UploadStartedDto> aHost = await StartHandler().Handle(new StartPresentationUploadCommand(Guid.NewGuid(), "talk.pdf", 3), CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -115,6 +110,38 @@ public class UploadHandlerTests
             Assert.That(store.StartedUpload?.OwnerName, Is.EqualTo("Maria Santos"));
             Assert.That(store.StartedUpload?.UploadedById, Is.EqualTo(adminId));
             Assert.That(store.StartedUpload?.UploadedByAdmin, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Speaker_UploadsWhileIdentityIsAway_ByTheNameInTheirToken()
+    {
+        speakers.Failure = SpeakerErrors.Unavailable;
+        SignInAs(speaker.Id, AccessId.Speaker);
+        currentUser.Name = "Maria Santos-Cruz";
+
+        Result<UploadStartedDto> result = await StartHandler().Handle(new StartPresentationUploadCommand(speaker.Id, "talk.pdf", 3), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(store.StartedUpload?.OwnerName, Is.EqualTo("Maria Santos-Cruz"));
+            Assert.That(speakers.Lookups, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task Admin_WhileIdentityIsAway_IsUnavailable_AndNothingIsKept()
+    {
+        speakers.Failure = SpeakerErrors.Unavailable;
+        SignInAs(Guid.NewGuid(), AccessId.Admin);
+
+        Result<UploadStartedDto> result = await StartHandler().Handle(new StartPresentationUploadCommand(speaker.Id, "talk.pdf", 3), CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Error, Is.EqualTo(SpeakerErrors.Unavailable));
+            Assert.That(store.Calls, Is.Empty);
         });
     }
 

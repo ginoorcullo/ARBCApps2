@@ -52,17 +52,18 @@ public class PresentationsController(ISender sender, PresentationOptions options
     }
 
     /// <summary>
-    /// Every Speaker account, for an Admin's upload on their behalf (feature 017, FR-008). <c>AdminOnly</c> is added to
+    /// Everyone who is a Speaker here, for an Admin's upload on their behalf (feature 017, FR-008). <c>AdminOnly</c> is added to
     /// the class's <c>SpeakerOrAdmin</c>: ASP.NET Core requires every policy on the class and the action to pass, so a
-    /// Speaker gets 403 here. Reads the database (the only read here besides starting an upload); never during a talk.
+    /// Speaker gets 403 here. The names come from identity.
     /// </summary>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>200 with the Speakers, sorted by last then first name; 401; 403.</returns>
+    /// <returns>200 with the Speakers, sorted by last then first name; 401; 403; 503 when identity doesn't answer.</returns>
     [HttpGet("speakers")]
     [Authorize(Policy = AuthPolicies.AdminOnly)]
     [ProducesResponseType(typeof(IReadOnlyList<SpeakerResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<IReadOnlyList<SpeakerResponse>>> ListSpeakers(CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<SpeakerDto>> result = await sender.Send(new ListSpeakersQuery(), cancellationToken);
@@ -73,7 +74,7 @@ public class PresentationsController(ISender sender, PresentationOptions options
     /// <summary>Starts an upload. A Speaker uploads for themselves; an Admin names the Speaker (FR-008c).</summary>
     /// <param name="request">The Speaker (Admins), the file name and the page count.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>201 with the upload's id; 400; 401; 403 for another Speaker's id; 404 when the account isn't a Speaker; 409 when the server is full; 503 when the stored presentations haven't loaded within 10 s.</returns>
+    /// <returns>201 with the upload's id; 400; 401; 403 for another Speaker's id; 404 when the account isn't a Speaker; 409 when the server is full; 503 when the stored presentations haven't loaded within 10 s, or when an Admin's Speaker can't be looked up because identity doesn't answer.</returns>
     [HttpPost("uploads")]
     [ProducesResponseType(typeof(UploadStartedResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
