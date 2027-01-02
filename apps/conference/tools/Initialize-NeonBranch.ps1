@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Checks and cleans a fresh conference-hub branch in Neon, then copies the connection strings Render and GitHub need.
+Checks and cleans a fresh conference-hub branch in Neon, then copies the connection string GitHub needs.
 
 .DESCRIPTION
 Automates quickstart steps 6.1 and 6.2 of specs/001-move-to-hub. Run it after creating the branch or using "Reset from
@@ -9,6 +9,9 @@ parent", once the role's password has been reset ON THE BRANCH and while the Ren
 It stops before changing anything unless the first string belongs to the conference-hub compute, its password fails on
 production, and exactly one database has Conference's tables. Then it shows the counts and asks before it deletes guests'
 names and churches, sessions and reset codes on the branch.
+
+The string it copies is only for the releases, because its role owns every database on the branch. Conference on Render signs in as
+conference_app: identity/tools/Initialize-IdentityDatabase.ps1 makes that login and copies its string.
 
 This file holds no secrets. Strings are read from the clipboard, never printed, and gone when the script ends.
 
@@ -104,15 +107,7 @@ Write-Host 'After:'; Show-Count $after
 if ($after.sessions + $after.codes + $after.named_guests -ne 0 -or $after.questions -ne $before.questions -or $after.migrations -ne $before.migrations) { Write-Stop 'The counts are not what we expect.'; return }
 Write-Host 'OK: the branch is clean.' -ForegroundColor Green
 
-# ---- Strings for Render and GitHub ----------------------------------------------------------------------------------
-$pooledHost = $branchHost -replace '^([^.]+)', '$1-pooler'
-$null = Invoke-Sql ($url -replace '@[^/]+/', "@$pooledHost/") 'SELECT 1;'
-if ($script:sqlExit -ne 0) { Write-Stop 'The branch is clean, but its pooled address did not answer.'; return }
-$login = [regex]::Match($url, '//([^:]+):([^@]+)@')
-$user = [uri]::UnescapeDataString($login.Groups[1].Value)
-$pass = [uri]::UnescapeDataString($login.Groups[2].Value)
-Set-Clipboard -Value "Host=$pooledHost;Database=$($found[0]);Username=$user;Password=$pass;SSL Mode=VerifyFull;Channel Binding=Require"
-$null = Read-Host 'COPIED for Render. Paste it as ConnectionStrings__Default and save, then press Enter here'
+# ---- The string for GitHub ------------------------------------------------------------------------------------------
 Set-Clipboard -Value $url
 $null = Read-Host 'COPIED for GitHub. Paste it as the secret NEON_DIRECT_DATABASE_URL and save, then press Enter here'
 Clear-Secret
