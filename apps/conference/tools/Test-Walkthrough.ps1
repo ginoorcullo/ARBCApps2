@@ -73,10 +73,16 @@ function Test-That([string]$What, $Got, $Want) {
 }
 function New-Password { $b = New-Object byte[] 18; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); $r.Dispose(); return [Convert]::ToBase64String($b) }
 function Get-Session([string]$Login, [string]$Password) { return Send-Api POST "$Identity/api/identity/auth/login" '' @{ login = $Login; password = $Password } }
-# The admin's access token lasts 15 minutes, and a pause or -CheckShutOut can take longer.
+# The admin's access token lasts 15 minutes, and a pause or -CheckShutOut can take longer. Render's free plan puts identity to
+# sleep after about as long, so the first try can fail. Only a 401 is a real refusal. Without a new token the clean-up fails.
 function Update-Admin {
-    $new = Send-Api POST "$Identity/api/identity/auth/refresh-token" '' @{ refreshToken = $script:adminRefresh }
-    if ($new.Code -eq 200) { $script:admin = $new.Json.accessToken; $script:adminRefresh = $new.Json.refreshToken }
+    foreach ($try in 1..6) {
+        $new = Send-Api POST "$Identity/api/identity/auth/refresh-token" '' @{ refreshToken = $script:adminRefresh }
+        if ($new.Code -eq 200) { $script:admin = $new.Json.accessToken; $script:adminRefresh = $new.Json.refreshToken; return }
+        if ($new.Code -eq 401) { break }
+        Start-Sleep -Seconds 10
+    }
+    Test-That "renews the hub admin's sign-in" $new.Code 200
 }
 function Disable-Account([string]$Id) { return Send-Api PUT "$Identity/api/identity/accounts/$Id/active" $script:admin @{ isActive = $false } }
 function Send-Frame($Socket, [string]$Text) {
