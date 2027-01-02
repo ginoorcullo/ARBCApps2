@@ -105,6 +105,9 @@ try {
     }
     elseif ($answer -match '^Could not make the first hub admin') {
         $answer | Write-Host
+        if ($answer -match 'Auth\.EmailInUse') {
+            Stop-Script 'Another account already has this email. To give that account the role, run this again and type its username. Nothing was changed.'
+        }
         Stop-Script 'Nothing was changed.'
     }
     elseif ($answer -match '28P01') {
