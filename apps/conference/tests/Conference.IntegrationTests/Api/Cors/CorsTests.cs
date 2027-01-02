@@ -126,7 +126,7 @@ public class CorsTests
         });
     }
 
-    private static HttpRequestMessage Preflight(string origin, string method, string? headers, string path = "/api/conference/auth/me")
+    private static HttpRequestMessage Preflight(string origin, string method, string? headers, string path = "/api/conference/questions")
     {
         HttpRequestMessage request = new(HttpMethod.Options, path);
         request.Headers.Add("Origin", origin);

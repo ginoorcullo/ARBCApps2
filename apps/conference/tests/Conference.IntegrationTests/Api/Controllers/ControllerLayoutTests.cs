@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Conference.IntegrationTests.Api.Controllers;
 
 /// <summary>
-/// Guards the separation between the authentication, questions and display areas.
+/// Guards the separation between the questions, display and presentation areas.
 /// </summary>
 public class ControllerLayoutTests
 {
@@ -28,11 +28,11 @@ public class ControllerLayoutTests
     public void OneTimeTearDown() => _factory.Dispose();
 
     [Test]
-    public void OnlyAuthDisplayPresentationsAndQuestionsControllersExist()
+    public void OnlyDisplayPresentationsAndQuestionsControllersExist()
     {
         string[] controllers = _actions.Select(a => a.ControllerName).Distinct().Order().ToArray();
 
-        Assert.That(controllers, Is.EqualTo(new[] { "Auth", "Display", "Presentations", "Questions" }));
+        Assert.That(controllers, Is.EqualTo(new[] { "Display", "Presentations", "Questions" }));
     }
 
     [Test]
@@ -53,16 +53,6 @@ public class ControllerLayoutTests
         Assert.That(display, Has.Count.EqualTo(3));
         Assert.That(display.Select(a => a.AttributeRouteInfo?.Template),
             Has.All.StartsWith("api/conference/display").IgnoreCase);
-    }
-
-    [Test]
-    public void AuthController_HasEightActionsUnderApiAuth()
-    {
-        List<ControllerActionDescriptor> auth = _actions.Where(a => a.ControllerName == "Auth").ToList();
-
-        Assert.That(auth, Has.Count.EqualTo(8));
-        Assert.That(auth.Select(a => a.AttributeRouteInfo?.Template),
-            Has.All.StartsWith("api/conference/auth").IgnoreCase);
     }
 
     [Test]

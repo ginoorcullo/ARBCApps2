@@ -1,4 +1,3 @@
-using Conference.Application.Auth;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Application;
@@ -25,7 +24,6 @@ public static class DependencyInjection
         });
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
-        services.AddScoped<SessionTokenFactory>();
 
         return services;
     }

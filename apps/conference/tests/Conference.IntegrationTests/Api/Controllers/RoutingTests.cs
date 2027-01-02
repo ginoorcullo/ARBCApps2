@@ -32,6 +32,24 @@ public class RoutingTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
+    /// <summary>Signing in belongs to identity (identity feature 001, FR-030).</summary>
+    [TestCase("POST", "login")]
+    [TestCase("POST", "refresh-token")]
+    [TestCase("POST", "logout")]
+    [TestCase("GET", "me")]
+    [TestCase("POST", "change-password")]
+    [TestCase("POST", "forgot-password")]
+    [TestCase("POST", "reset-password")]
+    [TestCase("POST", "signup")]
+    public async Task OldSignInAddresses_ReturnNotFound(string method, string action)
+    {
+        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/conference/auth/{action}");
+
+        using HttpResponseMessage response = await _client.SendAsync(request);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
     [Test]
     public async Task UnknownPath_ReturnsNotFound()
     {
@@ -43,7 +61,7 @@ public class RoutingTests
     [Test]
     public async Task UnsupportedMethod_ReturnsMethodNotAllowed()
     {
-        using HttpResponseMessage response = await _client.GetAsync("/api/conference/auth/login");
+        using HttpResponseMessage response = await _client.GetAsync("/api/conference/presentations/uploads");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
     }

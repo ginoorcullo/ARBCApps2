@@ -15,9 +15,6 @@ public sealed class TestCurrentUser(Guid userId) : ICurrentUser
     public bool IsAuthenticated => UserId != SystemIdentity.Id;
 
     /// <inheritdoc />
-    public Guid? SessionId => null;
-
-    /// <inheritdoc />
     public string? Name => null;
 
     /// <inheritdoc />

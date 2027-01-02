@@ -26,7 +26,7 @@ public class ScreenHandlerTests
     public void SetUp()
     {
         currentUser = new FakeCurrentUser();
-        currentUser.SignIn(SpeakerId, Guid.NewGuid());
+        currentUser.SignIn(SpeakerId);
         currentUser.AccessLevel = AccessId.Speaker;
         store = new FakePresentationStore();
         notifier = new FakePresentationChangedNotifier();

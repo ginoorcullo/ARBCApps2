@@ -1,4 +1,5 @@
 using Conference.Infrastructure.Persistence;
+using Conference.Infrastructure.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conference.IntegrationTests.Database;
@@ -26,16 +27,11 @@ public class MigrationTests
     public async Task MigratingAgain_ChangesNothing()
     {
         await using ConferenceDbContext context = NewContext();
-        int accessBefore = await context.Access.CountAsync(CancellationToken.None);
         int statusesBefore = await context.QuestionStatuses.CountAsync(CancellationToken.None);
 
         await context.Database.MigrateAsync(CancellationToken.None);
 
-        await Assert.MultipleAsync(async () =>
-        {
-            Assert.That(await context.Access.CountAsync(CancellationToken.None), Is.EqualTo(accessBefore));
-            Assert.That(await context.QuestionStatuses.CountAsync(CancellationToken.None), Is.EqualTo(statusesBefore));
-        });
+        Assert.That(await context.QuestionStatuses.CountAsync(CancellationToken.None), Is.EqualTo(statusesBefore));
     }
 
     [Test]
@@ -44,5 +40,35 @@ public class MigrationTests
         using ConferenceDbContext context = NewContext();
 
         Assert.That(context.Database.HasPendingModelChanges(), Is.False, "Run `dotnet ef migrations add` for the model change.");
+    }
+
+    /// <summary>EF Core generated five dropped tables here. They were taken out by hand and must not come back (FR-033).</summary>
+    [Test]
+    public void StopUsingUserTables_HasNoOperations()
+    {
+        StopUsingUserTables migration = new();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(migration.UpOperations, Is.Empty);
+            Assert.That(migration.DownOperations, Is.Empty);
+        });
+    }
+
+    /// <summary>The old service keeps signing people in with these tables until cutover (FR-033).</summary>
+    [TestCase("users", "User")]
+    [TestCase("users", "UserDetails")]
+    [TestCase("users", "RefreshToken")]
+    [TestCase("users", "PasswordResetCode")]
+    [TestCase("reference", "Access")]
+    public async Task AfterAllMigrations_TheOldSignInTablesStillExist(string schema, string table)
+    {
+        await using ConferenceDbContext context = NewContext();
+
+        int found = await context.Database
+            .SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM information_schema.tables WHERE table_schema = {schema} AND table_name = {table}""")
+            .SingleAsync(CancellationToken.None);
+
+        Assert.That(found, Is.EqualTo(1));
     }
 }

@@ -23,9 +23,6 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAcces
     public Guid UserId => IsAuthenticated && ReadGuid(HubClaims.Subject) is Guid id ? id : SystemIdentity.Id;
 
     /// <inheritdoc />
-    public Guid? SessionId => IsAuthenticated ? ReadGuid(HubClaims.SessionId) : null;
-
-    /// <inheritdoc />
     public string? Name => IsAuthenticated ? Principal?.FindFirst(HubClaims.Name)?.Value : null;
 
     /// <inheritdoc />

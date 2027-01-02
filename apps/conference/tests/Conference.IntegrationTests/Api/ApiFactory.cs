@@ -20,9 +20,6 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
     public const string PlaceholderConnectionString =
         "Host=localhost;Database=placeholder;Username=placeholder;Password=placeholder;SSL Mode=Require";
 
-    /// <summary>A test-only signing key (32 zero bytes, Base64). Never use it outside tests.</summary>
-    public const string TestSigningKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-
     /// <summary>
     /// The one origin the API accepts browser calls from in tests. HTTPS, so it is also valid outside Development
     /// (feature 006, research R10).
@@ -58,7 +55,6 @@ public class ApiFactory(string environment = "Development") : WebApplicationFact
     protected virtual IDictionary<string, string?> Overrides => new Dictionary<string, string?>
     {
         ["ConnectionStrings:Default"] = PlaceholderConnectionString,
-        ["Auth:SigningKey"] = TestSigningKey,
         ["HubToken:Issuer"] = TestHubTokens.Issuer,
         ["HubToken:PublicKeys:0"] = TestHubTokens.PublicKey,
         ["Identity:BaseUrl"] = "https://identity.example.test",

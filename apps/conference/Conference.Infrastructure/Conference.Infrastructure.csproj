@@ -8,14 +8,10 @@
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.1.3.1" />
-    <!-- Not used directly. Raises the version the token library asks for (10.0.2), which has CVE-2026-128145.
-         Remove it when the build has no NU1903 warning without it. -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 
-  <!-- Shared framework (part of the .NET install, not a NuGet package): PasswordHasher<T> and Options/Configuration binding. -->
+  <!-- Shared framework (part of the .NET install, not a NuGet package): HttpClient factory and Options/Configuration binding. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

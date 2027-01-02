@@ -35,7 +35,7 @@ public class StorageUnavailableHandlerTests
         store = new FakePresentationStore();
         notifier = new FakePresentationChangedNotifier();
         cancellation = new CancellationTokenSource();
-        currentUser.SignIn(Guid.NewGuid(), Guid.NewGuid());
+        currentUser.SignIn(Guid.NewGuid());
         currentUser.Name = "Maria Santos";
         currentUser.AccessLevel = AccessId.Speaker;
         store.RefuseEverything(PresentationErrors.StorageUnavailable);

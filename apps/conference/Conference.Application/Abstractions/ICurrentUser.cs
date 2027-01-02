@@ -12,12 +12,6 @@ public interface ICurrentUser : IAuditUser
     bool IsAuthenticated { get; }
 
     /// <summary>
-    /// The signed-in session's id (the access token's <c>sid</c> claim), or <see langword="null"/> when nobody is
-    /// signed in. Every refresh token from one sign-in shares it.
-    /// </summary>
-    Guid? SessionId { get; }
-
-    /// <summary>
     /// The signed-in person's first and last name from the access token, or <see langword="null"/> when nobody is
     /// signed in.
     /// </summary>

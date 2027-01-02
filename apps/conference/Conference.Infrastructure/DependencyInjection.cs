@@ -5,7 +5,6 @@ using Conference.Infrastructure.Persistence;
 using Conference.Infrastructure.Persistence.Repositories;
 using Conference.Infrastructure.Presentations;
 using Conference.Infrastructure.Presentations.Storage;
-using Conference.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,21 +43,13 @@ public static class DependencyInjection
         services.AddDatabaseOptions(configuration);
 
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
-        services.AddSingleton<ISecretGenerator, Sha256SecretGenerator>();
-        services.AddSingleton<ISecurityEventLog, LoggerSecurityEventLog>();
         // The audit step only needs the user's ID, so it gets the same object under a smaller interface.
         services.AddScoped<IAuditUser>(serviceProvider => serviceProvider.GetRequiredService<ICurrentUser>());
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
-        services.AddScoped<IPasswordResetCodeRepository, PasswordResetCodeRepository>();
-        services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
         services.AddScoped<IQuestionQueries, QuestionQueries>();
         services.AddScoped<IQueueStateRepository, QueueStateRepository>();
-        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         // One instance per process: it holds the index of presentations and the screen state, and the bucket holds the
         // rest (feature 018, research R3). One API instance only. It takes PresentationOptions directly, which the API
         // registers, as it does QueueOptions. The loader fills it in the background when the host starts (research R6).

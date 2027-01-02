@@ -1,5 +1,4 @@
 using Conference.Api.Authentication;
-using Conference.Api.Commands;
 using Conference.Api.Hubs;
 using Conference.Api.Presentations;
 using Conference.Api.RateLimiting;
@@ -8,7 +7,6 @@ using Conference.Application;
 using Conference.Application.Abstractions;
 using Conference.Domain.References;
 using Conference.Infrastructure;
-using Conference.Infrastructure.Security;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
@@ -45,17 +43,6 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
-// Reset codes go to the console in Development only. Every other environment drops them until email delivery
-// exists, so live codes never land in hosted logs (FR-023, research R7).
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddSingleton<IPasswordResetSender, LoggingPasswordResetSender>();
-}
-else
-{
-    builder.Services.AddSingleton<IPasswordResetSender, NullPasswordResetSender>();
-}
-
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 builder.Services.AddScoped<ICallerAccessToken, HttpContextCallerAccessToken>();
@@ -84,13 +71,6 @@ builder.Services.AddQuestionSubmitLimiter();
 
 // The guest's real address and scheme behind Render's proxy (research R6, hosting.md).
 builder.Services.AddRenderForwardedHeaders();
-
-builder.Services.AddOptions<AuthOptions>()
-    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
-    .ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
-// Handlers take AuthOptions directly, so the Application layer needs no Options package (research R10).
-builder.Services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<AuthOptions>>().Value);
 
 // Browser access from the web app (feature 006, research R10). The policy reads the validated UiCorsOptions, not
 // raw configuration, so a bad allow-list stops startup. No credentials: tokens travel in headers, never cookies.
@@ -127,13 +107,6 @@ builder.Services.AddAuthorization(options =>
 static string[] RoleNames(IEnumerable<AccessId> levels) => levels.Select(level => level.ToString()).ToArray();
 
 WebApplication app = builder.Build();
-
-// `dotnet run --project apps/conference/Conference.Api -- seed-admin` creates the first Admin and exits (FR-003a).
-// The web server never starts in this mode, and nothing creates accounts at normal startup.
-if (SeedAdminCommandRunner.IsRequested(args))
-{
-    return await SeedAdminCommandRunner.RunAsync(app.Services, app.Configuration, CancellationToken.None);
-}
 
 // Render sets RENDER_GIT_COMMIT, so the log shows which version is running (feature 010 research R5).
 string appCommit = app.Configuration["RENDER_GIT_COMMIT"] ?? "unknown";
@@ -172,7 +145,6 @@ app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, ConfigureLiveConnecti
 app.MapHealthWithCommit();
 
 await app.RunAsync();
-return 0;
 
 static void ConfigureLiveConnection(HttpConnectionDispatcherOptions options)
 {

@@ -1,6 +1,4 @@
 using Conference.Domain.Questions;
-using Conference.Domain.References;
-using Conference.Domain.Users;
 using Conference.Infrastructure.Persistence;
 using Conference.IntegrationTests.Infrastructure.TestDoubles;
 using Microsoft.EntityFrameworkCore;
@@ -103,22 +101,14 @@ public class AuditInterceptorTests : DatabaseTestBase
     }
 
     [Test]
-    public async Task UserDetailsAndQueueEntries_AlsoGetAuditValues()
+    public async Task QueueEntries_AlsoGetAuditValues()
     {
-        User user = User.Create("Ana", "Reyes", "audit@example.com", "audit", AccessId.Host, "hash").Value;
-        ConferenceDbContext context = NewContext();
-        context.Users.Add(user);
-        await context.SaveChangesAsync(CancellationToken.None);
         int questionId = await SaveQuestionAsync(NewContext(), q => q.Enqueue(1, 0, 10));
 
-        User storedUser = await NewContext().Users.Include(u => u.Details).SingleAsync(u => u.Id == user.Id, CancellationToken.None);
         QuestionQueue entry = (await ReadQuestionAsync(questionId)).QueueEntries.Single();
 
         Assert.Multiple(() =>
         {
-            Assert.That(storedUser.CreatedBy, Is.EqualTo(CurrentUser.UserId));
-            Assert.That(storedUser.Details.CreatedBy, Is.EqualTo(CurrentUser.UserId));
-            Assert.That(storedUser.Details.CreatedDate, Is.EqualTo(Time.GetUtcNow().UtcDateTime));
             Assert.That(entry.CreatedBy, Is.EqualTo(CurrentUser.UserId));
             Assert.That(entry.UpdatedDate, Is.EqualTo(Time.GetUtcNow().UtcDateTime));
         });

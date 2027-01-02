@@ -1,6 +1,4 @@
 using Conference.Domain.Questions;
-using Conference.Domain.References;
-using Conference.Domain.Users;
 using Conference.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -8,47 +6,19 @@ using Shared.Domain;
 namespace Conference.IntegrationTests.Database;
 
 /// <summary>
-/// Expected database failures at save time come back as Result failures, not exceptions: duplicate email/username
-/// (feature 004, research R8) and question/queue conflicts, mapped by which entity conflicted (feature 005, R2, R4).
+/// Expected database failures at save time come back as Result failures, not exceptions: question/queue conflicts, mapped by which entity conflicted (feature 005, R2, R4).
 /// </summary>
 public class UnitOfWorkTests : DatabaseTestBase
 {
-    private static User NewUser(string email, string username) =>
-        User.Create("Ana", "Reyes", email, username, AccessId.Host, "hash").Value;
-
-    private async Task<Result> SaveAsync(User user)
-    {
-        ConferenceDbContext context = NewContext();
-        context.Users.Add(user);
-        return await new UnitOfWork(context).SaveChangesAsync(CancellationToken.None);
-    }
-
     [Test]
     public async Task NormalSave_Succeeds()
     {
-        Result result = await SaveAsync(NewUser("ana@example.com", "ana"));
+        ConferenceDbContext context = NewContext();
+        context.Questions.Add(QuestionPool.Create("Is it saved?", null).Value);
+
+        Result result = await new UnitOfWork(context).SaveChangesAsync(CancellationToken.None);
 
         Assert.That(result.IsSuccess, Is.True);
-    }
-
-    [Test]
-    public async Task DuplicateEmailInOtherCase_ReturnsEmailInUse()
-    {
-        await SaveAsync(NewUser("ana@example.com", "ana"));
-
-        Result result = await SaveAsync(NewUser("ANA@example.com", "ana2"));
-
-        Assert.That(result.Error, Is.EqualTo(AuthErrors.EmailInUse));
-    }
-
-    [Test]
-    public async Task DuplicateUsernameInOtherCase_ReturnsUsernameTaken()
-    {
-        await SaveAsync(NewUser("ana@example.com", "ana"));
-
-        Result result = await SaveAsync(NewUser("other@example.com", "Ana"));
-
-        Assert.That(result.Error, Is.EqualTo(AuthErrors.UsernameTaken));
     }
 
     [Test]

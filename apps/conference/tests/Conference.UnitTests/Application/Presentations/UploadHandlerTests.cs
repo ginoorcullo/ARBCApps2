@@ -37,7 +37,7 @@ public class UploadHandlerTests
 
     private void SignInAs(Guid userId, AccessId level)
     {
-        currentUser.SignIn(userId, Guid.NewGuid());
+        currentUser.SignIn(userId);
         currentUser.AccessLevel = level;
         currentUser.Name = "Maria Santos";
     }

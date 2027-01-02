@@ -9,9 +9,8 @@ namespace Conference.IntegrationTests.Api.Controllers;
 public class SwaggerTests
 {
     /// <summary>
-    /// Operations that still answer 501 ("METHOD /path", lower case). Every auth operation (feature 004, SC-008) and
-    /// every question operation (feature 005) is built, so none remain. The test keeps checking that no placeholder
-    /// sneaks back in.
+    /// Operations that still answer 501 ("METHOD /path", lower case). Every operation is built, so none remain. The test
+    /// keeps checking that no placeholder sneaks back in.
     /// </summary>
     private static readonly string[] NotBuiltYet = [];
 
@@ -40,8 +39,8 @@ public class SwaggerTests
 
         Assert.Multiple(() =>
         {
-            // 8 auth + 9 question + 3 display + 11 presentation operations (ListSpeakers since feature 017).
-            Assert.That(operations, Has.Count.EqualTo(31));
+            // 9 question + 3 display + 11 presentation operations (ListSpeakers since feature 017).
+            Assert.That(operations, Has.Count.EqualTo(23));
             Assert.That(operations.Where(o => o.Value).Select(o => o.Key), Is.EquivalentTo(NotBuiltYet));
         });
     }
