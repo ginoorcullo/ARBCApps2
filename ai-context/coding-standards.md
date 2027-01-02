@@ -46,7 +46,7 @@ Applies to all C# code in this repo (.NET 10, `Nullable` and `ImplicitUsings` en
 
 ## Authentication
 
-- Only `identity/` issues tokens. App APIs validate access tokens with identity's public key by calling `AddHubAuthentication(configuration, "<app>")` from `Shared.Api`, and never set up JWT bearer themselves. Conference still has its own setup until it switches over in step 4.
+- Only `identity/` issues tokens. App APIs validate access tokens with identity's public key by calling `AddHubAuthentication(configuration, "<app>")` from `Shared.Api`, and never set up JWT bearer themselves.
 - The token has one role claim per app, `role.<app>` (for example `role.conference`: `Host`), and none for an app where the person has no role. `RequireRole` sees only the app's own claim. Each app defines and enforces its own policies.
 - Claim names come from `HubClaims` in `Shared.Domain`, never from text in the code.
 - Anonymous endpoints (like a guest question form) are allowed when the use case calls for it, and are marked explicitly with `[AllowAnonymous]`.

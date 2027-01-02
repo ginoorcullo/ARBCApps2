@@ -51,6 +51,7 @@ Then build:
 - [ ] Go through the old repo's pending to-do list and bring over what still applies
 - [ ] Conference pages in React
 - [ ] Cutover: point the hub at production data, move users to the new pages, retire the old service and its web app
+- [ ] After cutover: remove the five account tables that Conference no longer uses, and the `case_insensitive` collation. Write that migration by hand, because EF Core no longer knows them (see the migration `StopUsingUserTables`).
 
 ## Step 6: other apps
 
