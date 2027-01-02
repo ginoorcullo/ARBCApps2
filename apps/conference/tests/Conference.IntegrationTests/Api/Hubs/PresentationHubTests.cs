@@ -49,7 +49,7 @@ public sealed class PresentationHubTests
     [TestCase(AccessId.Host)]
     public async Task NonPresenterToken_IsForbidden(AccessId accessId)
     {
-        await using HubTestClient client = Client(HubTestClient.IssueToken(factory, accessId));
+        await using HubTestClient client = Client(TestHubTokens.Issue(accessId));
 
         Assert.That(async () => await client.Connection.StartAsync(), Throws.Exception.With.Message.Contains("403"));
     }
@@ -58,7 +58,7 @@ public sealed class PresentationHubTests
     [TestCase(AccessId.Admin)]
     public async Task PresenterToken_Connects(AccessId accessId)
     {
-        await using HubTestClient client = Client(HubTestClient.IssueToken(factory, accessId));
+        await using HubTestClient client = Client(TestHubTokens.Issue(accessId));
 
         await client.Connection.StartAsync();
 
@@ -68,7 +68,7 @@ public sealed class PresentationHubTests
     [Test]
     public async Task OriginOutsideTheAllowList_IsForbidden()
     {
-        await using HubTestClient client = Client(HubTestClient.IssueToken(factory, AccessId.Speaker), "https://evil.example.test");
+        await using HubTestClient client = Client(TestHubTokens.Issue(AccessId.Speaker), "https://evil.example.test");
 
         Assert.That(async () => await client.Connection.StartAsync(), Throws.Exception.With.Message.Contains("403"));
     }
@@ -76,7 +76,7 @@ public sealed class PresentationHubTests
     [Test]
     public async Task Message_CarriesTheScreenState_WithExactlyTheseNames()
     {
-        await using HubTestClient client = Client(HubTestClient.IssueToken(factory, AccessId.Speaker));
+        await using HubTestClient client = Client(TestHubTokens.Issue(AccessId.Speaker));
         await client.Connection.StartAsync();
         IPresentationChangedNotifier notifier = factory.Services.GetRequiredService<IPresentationChangedNotifier>();
         Guid instance = Guid.NewGuid();
@@ -109,7 +109,7 @@ public sealed class PresentationHubTests
     [Test]
     public async Task NothingOnScreen_SendsANullCurrent()
     {
-        await using HubTestClient client = Client(HubTestClient.IssueToken(factory, AccessId.Admin));
+        await using HubTestClient client = Client(TestHubTokens.Issue(AccessId.Admin));
         await client.Connection.StartAsync();
         IPresentationChangedNotifier notifier = factory.Services.GetRequiredService<IPresentationChangedNotifier>();
 

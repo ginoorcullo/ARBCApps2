@@ -19,6 +19,9 @@ public sealed class FakeCurrentUser : ICurrentUser
     /// <inheritdoc />
     public AccessId? AccessLevel { get; set; }
 
+    /// <inheritdoc />
+    public string? Name { get; set; }
+
     /// <summary>Signs a user in for the test.</summary>
     /// <param name="userId">The user.</param>
     /// <param name="sessionId">Their session.</param>

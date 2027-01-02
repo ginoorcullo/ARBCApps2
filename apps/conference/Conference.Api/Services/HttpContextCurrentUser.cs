@@ -6,26 +6,31 @@ using Shared.Domain;
 namespace Conference.Api.Services;
 
 /// <summary>
-/// Reads the signed-in user from the current request's access-token claims (<c>sub</c>, <c>sid</c>, <c>role</c>). With no
-/// request or no signed-in user (login, seed-admin command), it reports the system identity (research R11).
+/// Reads the signed-in user from the current request's access token, which identity wrote. With no request or no signed-in
+/// user (a guest's question), it reports the system identity (research R11).
 /// </summary>
 /// <param name="httpContextAccessor">Gives access to the current request, if any.</param>
 public sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
 {
+    private static readonly string RoleClaim = HubClaims.RoleFor(HubApp.Code);
+
     private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
 
     /// <inheritdoc />
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
     /// <inheritdoc />
-    public Guid UserId => IsAuthenticated && ReadGuid("sub") is Guid id ? id : SystemIdentity.Id;
+    public Guid UserId => IsAuthenticated && ReadGuid(HubClaims.Subject) is Guid id ? id : SystemIdentity.Id;
 
     /// <inheritdoc />
-    public Guid? SessionId => IsAuthenticated ? ReadGuid("sid") : null;
+    public Guid? SessionId => IsAuthenticated ? ReadGuid(HubClaims.SessionId) : null;
+
+    /// <inheritdoc />
+    public string? Name => IsAuthenticated ? Principal?.FindFirst(HubClaims.Name)?.Value : null;
 
     /// <inheritdoc />
     /// <remarks>
-    /// Matches the <c>role</c> claim by exact enum name only (the issuer writes <c>AccessId.ToString()</c>).
+    /// Conference's own role only, whatever else the token says about other apps. It must be the exact enum name.
     /// <see cref="Enum.TryParse{TEnum}(string, out TEnum)"/> would also accept "2", letting a number pick a level
     /// (research R5).
     /// </remarks>
@@ -33,7 +38,7 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAcces
     {
         get
         {
-            string? role = IsAuthenticated ? Principal?.FindFirst("role")?.Value : null;
+            string? role = IsAuthenticated ? Principal?.FindFirst(RoleClaim)?.Value : null;
             foreach (AccessId level in Enum.GetValues<AccessId>())
             {
                 if (string.Equals(level.ToString(), role, StringComparison.Ordinal))

@@ -15,7 +15,6 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// </summary>
 public class PresentationUploadLimitTests
 {
-    private const string Password = "correct horse battery";
     private const string Network = "203.0.113.20";
 
     private static ByteArrayContent Picture(byte[] bytes, string contentType = "image/jpeg")
@@ -40,9 +39,8 @@ public class PresentationUploadLimitTests
     {
         LimitedApiFactory factory = new(maxBytesPerPage, perNetwork);
         await factory.ResetDatabaseAsync();
-        await factory.SeedUserAsync("limit-speaker", Password, AccessId.Speaker);
         HttpClient speaker = factory.CreateClient();
-        EndpointsApiFactory.UseToken(speaker, (await EndpointsApiFactory.LoginAsync(speaker, "limit-speaker", Password)).AccessToken);
+        EndpointsApiFactory.SignIn(speaker, AccessId.Speaker);
         return (factory, speaker);
     }
 

@@ -18,5 +18,8 @@ public sealed class TestCurrentUser(Guid userId) : ICurrentUser
     public Guid? SessionId => null;
 
     /// <inheritdoc />
+    public string? Name => null;
+
+    /// <inheritdoc />
     public AccessId? AccessLevel => null;
 }

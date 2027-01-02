@@ -15,7 +15,6 @@ namespace Conference.IntegrationTests.Api.Endpoints;
 /// </summary>
 public class LiveUpdatesFlowTests
 {
-    private const string Password = "correct horse battery";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan Silence = TimeSpan.FromMilliseconds(500);
 
@@ -42,16 +41,11 @@ public class LiveUpdatesFlowTests
     public async Task SetUpAsync()
     {
         await _factory.ResetDatabaseAsync();
-        await _factory.SeedUserAsync("host", Password, AccessId.Host);
-        await _factory.SeedUserAsync("admin", Password, AccessId.Admin);
-        string hostToken = (await EndpointsApiFactory.LoginAsync(_host, "host", Password)).AccessToken;
+        string hostToken = TestHubTokens.Issue(AccessId.Host);
         EndpointsApiFactory.UseToken(_host, hostToken);
 
-        using HttpClient adminLogin = _factory.CreateClient();
-        string adminToken = (await EndpointsApiFactory.LoginAsync(adminLogin, "admin", Password)).AccessToken;
-
         _hostScreen = HubTestClient.Create(_factory, hostToken, "host");
-        _displayScreen = HubTestClient.Create(_factory, adminToken, "display");
+        _displayScreen = HubTestClient.Create(_factory, TestHubTokens.Issue(AccessId.Admin), "display");
         await _hostScreen.Connection.StartAsync();
         await _displayScreen.Connection.StartAsync();
         await HubTestClient.WaitUntilJoinedAsync(
@@ -132,9 +126,8 @@ public class LiveUpdatesFlowTests
         int id = await SubmitAsync();
         await _hostScreen.WaitForMessageAsync(Wait);
         _hostScreen.Reset();
-        await _factory.SeedUserAsync("cohost", Password, AccessId.CoHost);
         using HttpClient coHost = _factory.CreateClient();
-        EndpointsApiFactory.UseToken(coHost, (await EndpointsApiFactory.LoginAsync(coHost, "cohost", Password)).AccessToken);
+        EndpointsApiFactory.SignIn(coHost, AccessId.CoHost);
 
         using HttpResponseMessage rejected = await coHost.PostAsync($"/api/conference/questions/{id}/reject", null);
 

@@ -13,7 +13,6 @@ using Conference.Application.Presentations.StopPresenting;
 using Conference.UnitTests.Application.Fakes;
 using Conference.Domain.Presentations;
 using Conference.Domain.References;
-using Conference.Domain.Users;
 using Shared.Domain;
 
 namespace Conference.UnitTests.Application.Presentations;
@@ -25,23 +24,19 @@ namespace Conference.UnitTests.Application.Presentations;
 public class StorageUnavailableHandlerTests
 {
     private FakeCurrentUser currentUser = null!;
-    private FakeUserRepository userRepository = null!;
     private FakePresentationStore store = null!;
     private FakePresentationChangedNotifier notifier = null!;
     private CancellationTokenSource cancellation = null!;
-    private User speaker = null!;
 
     [SetUp]
     public void SetUp()
     {
         currentUser = new FakeCurrentUser();
-        userRepository = new FakeUserRepository();
         store = new FakePresentationStore();
         notifier = new FakePresentationChangedNotifier();
         cancellation = new CancellationTokenSource();
-        speaker = User.Create("Maria", "Santos", "maria@example.com", "maria", AccessId.Speaker, "hash").Value;
-        userRepository.Users.Add(speaker);
-        currentUser.SignIn(speaker.Id, Guid.NewGuid());
+        currentUser.SignIn(Guid.NewGuid(), Guid.NewGuid());
+        currentUser.Name = "Maria Santos";
         currentUser.AccessLevel = AccessId.Speaker;
         store.RefuseEverything(PresentationErrors.StorageUnavailable);
     }
@@ -66,7 +61,7 @@ public class StorageUnavailableHandlerTests
     public async Task StartUpload()
     {
         StartPresentationUploadCommandHandler handler = new(
-            currentUser, new FakeUserQueries(userRepository), store, new PresentationOptions(), new FixedTimeProvider(), notifier);
+            currentUser, new FakeSpeakerDirectory(), store, new PresentationOptions(), new FixedTimeProvider(), notifier);
 
         Result<UploadStartedDto> result = await handler.Handle(new StartPresentationUploadCommand(null, "talk.pdf", 3), Token);
 

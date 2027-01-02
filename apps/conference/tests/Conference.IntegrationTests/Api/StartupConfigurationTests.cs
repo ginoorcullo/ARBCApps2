@@ -149,24 +149,55 @@ public class StartupConfigurationTests
     }
 
     [Test]
-    public void MissingSigningKey_RefusesToStart()
+    public void MissingHubTokenSettings_RefuseToStart()
     {
-        string message = StartupFailureMessage(new() { ["Auth:SigningKey"] = "" });
+        string message = StartupFailureMessage(new() { ["HubToken:Issuer"] = "", ["HubToken:PublicKeys:0"] = null });
 
-        Assert.That(message, Does.Contain("Auth:SigningKey is not set"));
+        Assert.That(message, Does.Contain("HubToken:Issuer").And.Contain("HubToken:PublicKeys"));
     }
 
-    [TestCase("not base64 at all!")]
-    [TestCase("AAAAAAAAAAAAAAAAAAAAAA==")] // 16 bytes: too short for HMAC-SHA256
-    public void InvalidSigningKey_RefusesToStartWithoutShowingTheValue(string key)
+    [Test]
+    public void MissingIdentityAddress_RefusesToStart()
     {
-        string message = StartupFailureMessage(new() { ["Auth:SigningKey"] = key });
+        string message = StartupFailureMessage(new() { ["Identity:BaseUrl"] = "" });
+
+        Assert.That(message, Does.Contain("Identity:BaseUrl is not set"));
+    }
+
+    [TestCase("identity.example.test")]
+    [TestCase("ftp://identity.example.test")]
+    [TestCase("https://identity.example.test/api")]
+    [TestCase("https://identity.example.test?key=1")]
+    [TestCase("https://someone:secret@identity.example.test")]
+    public void UnusableIdentityAddress_RefusesToStart_WithoutShowingIt(string address)
+    {
+        string message = StartupFailureMessage(new() { ["Identity:BaseUrl"] = address });
 
         Assert.Multiple(() =>
         {
-            Assert.That(message, Does.Contain("Auth:SigningKey must be Base64 text that decodes to at least 32 bytes."));
-            Assert.That(message, Does.Not.Contain(key));
+            Assert.That(message, Does.Contain("Identity:BaseUrl must be an address without a path"));
+            Assert.That(message, Does.Not.Contain("identity.example.test"));
         });
+    }
+
+    [Test]
+    public void PlainHttpToIdentity_OutsideDevelopment_RefusesToStart()
+    {
+        string message = StartupFailureMessage(new() { ["Identity:BaseUrl"] = "http://identity.example.test" }, "Production");
+
+        Assert.That(message, Does.Contain("Identity:BaseUrl must use https outside Development."));
+    }
+
+    [TestCase("http://localhost:5175", "Development")]
+    [TestCase("https://identity.example.test/", "Production")]
+    public async Task UsableIdentityAddress_Starts(string address, string environment)
+    {
+        using ChangedSettingsApiFactory factory = new(new() { ["Identity:BaseUrl"] = address }, environment);
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync("/health", CancellationToken.None);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     [Test]

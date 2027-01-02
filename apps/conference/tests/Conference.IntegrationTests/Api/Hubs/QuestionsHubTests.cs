@@ -44,7 +44,7 @@ public sealed class QuestionsHubTests
     [TestCase(AccessId.Speaker)]
     public async Task NonSifterToken_IsForbidden(AccessId accessId)
     {
-        string token = HubTestClient.IssueToken(factory, accessId);
+        string token = TestHubTokens.Issue(accessId);
         await using HubTestClient client = HubTestClient.Create(factory, token);
 
         Assert.That(async () => await client.Connection.StartAsync(), Throws.Exception.With.Message.Contains("403"));
@@ -56,7 +56,7 @@ public sealed class QuestionsHubTests
     [TestCase(AccessId.Admin)]
     public async Task PoolSifterToken_Connects(AccessId accessId)
     {
-        await using HubTestClient client = HubTestClient.Create(factory, HubTestClient.IssueToken(factory, accessId));
+        await using HubTestClient client = HubTestClient.Create(factory, TestHubTokens.Issue(accessId));
 
         await client.Connection.StartAsync();
 
@@ -66,7 +66,7 @@ public sealed class QuestionsHubTests
     [Test]
     public async Task OriginOutsideTheAllowList_IsForbidden()
     {
-        string token = HubTestClient.IssueToken(factory, AccessId.Host);
+        string token = TestHubTokens.Issue(AccessId.Host);
         await using HubTestClient client = HubTestClient.Create(factory, token, origin: "https://evil.example.test");
 
         Assert.That(async () => await client.Connection.StartAsync(), Throws.Exception.With.Message.Contains("403"));
@@ -75,7 +75,7 @@ public sealed class QuestionsHubTests
     [Test]
     public async Task AllowedOrigin_Connects()
     {
-        string token = HubTestClient.IssueToken(factory, AccessId.Host);
+        string token = TestHubTokens.Issue(AccessId.Host);
         await using HubTestClient client = HubTestClient.Create(factory, token, origin: ApiFactory.TestOrigin);
 
         await client.Connection.StartAsync();
@@ -86,7 +86,7 @@ public sealed class QuestionsHubTests
     [Test]
     public async Task QueryStringToken_IsIgnoredOutsideTheHub()
     {
-        string token = HubTestClient.IssueToken(factory, AccessId.Host);
+        string token = TestHubTokens.Issue(AccessId.Host);
         using HttpClient http = factory.CreateClient();
 
         using HttpResponseMessage response = await http.GetAsync($"/api/conference/questions/queue?access_token={Uri.EscapeDataString(token)}");
@@ -152,7 +152,7 @@ public sealed class QuestionsHubTests
 
     private async Task<HubTestClient> ConnectAsync(string? screen)
     {
-        HubTestClient client = HubTestClient.Create(factory, HubTestClient.IssueToken(factory, AccessId.Host), screen);
+        HubTestClient client = HubTestClient.Create(factory, TestHubTokens.Issue(AccessId.Host), screen);
         await client.Connection.StartAsync();
         return client;
     }

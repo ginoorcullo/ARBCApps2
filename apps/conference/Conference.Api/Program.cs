@@ -9,7 +9,6 @@ using Conference.Application.Abstractions;
 using Conference.Domain.References;
 using Conference.Infrastructure;
 using Conference.Infrastructure.Security;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
@@ -35,7 +34,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Paste the accessToken from POST /api/conference/auth/login.",
+        Description = "Paste the accessToken from identity (POST /api/identity/auth/login).",
     });
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
@@ -59,6 +58,7 @@ else
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+builder.Services.AddScoped<ICallerAccessToken, HttpContextCallerAccessToken>();
 
 builder.Services.AddOptions<QueueOptions>()
     .Bind(builder.Configuration.GetSection(QueueOptions.SectionName))
@@ -112,11 +112,12 @@ builder.Services.AddPresentationLive();
 // GET /health for Render's health check and the UI's wake-up call. No database check, so it never wakes Neon (R11).
 builder.Services.AddHealthChecks();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-builder.Services.ConfigureOptions<JwtBearerSetup>();
+// Conference only checks access tokens, with the public key from its settings. Identity makes them.
+builder.Services.AddHubAuthentication(builder.Configuration, HubApp.Code);
+builder.Services.ConfigureOptions<LiveUpdatesTokenSetup>();
 builder.Services.AddAuthorization(options =>
 {
-    // The role claim holds the AccessId name, so the question policies come straight from the Domain's lists (R2).
+    // Conference's role claim holds the AccessId name, so the question policies come straight from the Domain's lists (R2).
     options.AddPolicy(AuthPolicies.AdminOnly, policy => policy.RequireRole(nameof(AccessId.Admin)));
     options.AddPolicy(AuthPolicies.HostOrAdmin, policy => policy.RequireRole(RoleNames(AccessPermissions.QueueManagers)));
     options.AddPolicy(AuthPolicies.CoHostOrAbove, policy => policy.RequireRole(RoleNames(AccessPermissions.PoolSifters)));
@@ -166,13 +167,21 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-// WebSockets only: clients skip negotiation, so the browser sends no HTTP request here and needs no CORS (research R1).
-app.MapHub<QuestionsHub>(LiveUpdatesSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
-app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, options => options.Transports = HttpTransportType.WebSockets);
+app.MapHub<QuestionsHub>(LiveUpdatesSetup.HubPath, ConfigureLiveConnection);
+app.MapHub<PresentationHub>(PresentationLiveSetup.HubPath, ConfigureLiveConnection);
 app.MapHealthWithCommit();
 
 await app.RunAsync();
 return 0;
+
+static void ConfigureLiveConnection(HttpConnectionDispatcherOptions options)
+{
+    // WebSockets only: clients skip negotiation, so the browser sends no HTTP request here and needs no CORS (research R1).
+    options.Transports = HttpTransportType.WebSockets;
+    // Otherwise a connection stays open for as long as the browser does, also for someone whose account was turned off. The
+    // screen connects again with its renewed token and reloads its data.
+    options.CloseOnAuthenticationExpiration = true;
+}
 
 // Exposes the entry point to the test project (WebApplicationFactory<Program> needs a public type).
 public partial class Program;

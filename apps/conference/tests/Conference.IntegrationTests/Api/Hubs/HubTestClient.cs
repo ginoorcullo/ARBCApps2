@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Conference.Api.Hubs;
 using Conference.Application.Abstractions;
-using Conference.Domain.References;
-using Conference.Domain.Users;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -39,19 +37,6 @@ public sealed class HubTestClient : IAsyncDisposable
 
     /// <summary>The payloads received so far, in order.</summary>
     public IReadOnlyList<JsonElement> Received => received.ToArray();
-
-    /// <summary>Issues an access token without a database, through the API's own issuer.</summary>
-    /// <param name="factory">The running API.</param>
-    /// <param name="accessId">The access level in the token.</param>
-    /// <returns>The signed token.</returns>
-    public static string IssueToken<TEntryPoint>(WebApplicationFactory<TEntryPoint> factory, AccessId accessId)
-        where TEntryPoint : class
-    {
-        IAccessTokenIssuer issuer = factory.Services.GetRequiredService<IAccessTokenIssuer>();
-        string username = $"hub-{accessId.ToString().ToLowerInvariant()}";
-        User user = User.Create(username, "Tester", $"{username}@example.com", username, accessId, "not-a-real-hash").Value;
-        return issuer.Issue(user, Guid.NewGuid()).Value;
-    }
 
     /// <summary>Builds a client; call <see cref="HubConnection.StartAsync(CancellationToken)"/> on <see cref="Connection"/>.</summary>
     /// <param name="factory">The running API.</param>
