@@ -30,7 +30,7 @@ Apps never reference each other, in .NET or on the web. Anything two apps need g
 
 ## Status
 
-The migration from the old ARBCApps repo happens app by app. The Conference Ask Us back end is here ([apps/conference](apps/conference/README.md)), and the code every API needs is in [shared](shared/README.md). Now Conference's sign-in is becoming the hub's own service, [identity](identity/README.md). The full checklist is in [documentation/todo.md](documentation/todo.md).
+The migration from the old ARBCApps repo happens app by app. The Conference Ask Us back end is here ([apps/conference](apps/conference/README.md)), sign-in is a service of its own ([identity](identity/README.md)), and the code every API needs is in [shared](shared/README.md). All of it runs for testing only. Next comes the web app. The full checklist is in [documentation/todo.md](documentation/todo.md).
 
 ## Working in this repo
 

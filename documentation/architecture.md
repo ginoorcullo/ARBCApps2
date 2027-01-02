@@ -177,12 +177,12 @@ Conference Ask Us moves first, because it is the most complete .NET app and its 
 1. ~~Create the fresh repo with the layout above, the standards files and Spec Kit.~~ Done (PRs #1–#3).
 2. ~~Copy Conference Ask Us from `conf-askusdotnet2026` into `apps/conference/` with its tests and migrations, and add its CI workflow.~~ Done (`apps/conference/specs/001-move-to-hub/`). Until cutover (planned with step 5), the hub's Conference runs as a separate service next to the old one, on a Neon branch of production and its own R2 bucket. That service was set up on 2026-12-26 and is for testing only.
 3. ~~Move repeated code (`Result`, audit, validation behavior, startup checks) into `shared/`.~~ Done ([spec](../shared/specs/001-common-libraries/spec.md)); released to the testing service on 2026-12-31.
-4. Pull its auth (users, refresh tokens, reset codes) out into `identity/`, and make Conference validate tokens instead of issuing them ([spec](../identity/specs/001-identity-api/spec.md)).
+4. ~~Pull its auth (users, refresh tokens, reset codes) out into `identity/`, and make Conference validate tokens instead of issuing them.~~ Done ([spec](../identity/specs/001-identity-api/spec.md)). Identity has its own testing service, and the hub's Conference accepts its tokens there since 2027-01-02.
 5. Scaffold `web/` with the shell, login and launcher, then the Conference pages.
 6. Bring in the other apps one at a time, each as its own folder. Hymns is rewritten in React, and its bulletin feature becomes a separate Bulletin app. Finance (one Angular component today) is rebuilt in React.
 7. Keep the old ARBCApps repo read-only until every app runs from the hub.
 
-The Conference database tables are already in Neon. Moving users to identity is a one-time copy that keeps user IDs and password hashes. Step 4 builds it and rehearses it on the testing database; the real users move at cutover in step 5.
+The Conference database tables are already in Neon. Moving users to identity is a one-time copy that keeps user IDs and password hashes. Step 4 built it and rehearsed it on the testing database; the real users move at cutover in step 5, with the steps in [account-move.md](../identity/specs/001-identity-api/contracts/account-move.md#at-cutover-step-5).
 
 ## Sermons app (mobile pilot)
 

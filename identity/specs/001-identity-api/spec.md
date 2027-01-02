@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Draft
+**Status**: Done on 2027-01-02, on the testing services. The real accounts move at cutover (step 5)
 
 **Input**: User description: "Move sign-in out of Conference into a central identity service for the hub (migration step
 4). One account per person with a role per app. Copy existing Conference accounts once, keeping their IDs and passwords."

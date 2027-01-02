@@ -269,7 +269,7 @@ One stage at a time, guided. No connection string, key or password in a chat, is
 - [X] T092 [P] [US2] Update `CONF/tools/Test-Walkthrough.ps1`: new parameter `-Identity`; sign-in, accounts, passwords and sign-out go to identity; the owner signs in as a hub admin who is also Admin in Conference. New checks: an account without a role gets 403 in Conference, a Conference Admin who isn't a hub admin can't create accounts, and `/api/conference/auth/login` is 404. At the end it turns its test accounts off. New switch `-CheckShutOut`: turn an account off, wait 16 minutes, and expect its token, live connection and renewal to be refused (SC-005)
 - [X] T093 [P] [US2] Update `CONF/README.md` (sign-in moved, settings, first account, walkthrough, refresh of the testing copy with the unused tables), `Conference.Api.http` and the Swagger description
 - [X] T094 [US2] Prove that the tests of T082, T083 and T089 in `CONF-IT/` can fail. Run everything, build both images, and follow quickstart steps 1 to 5. Check the diff for secrets. Commit in parts: tokens, speakers, removal, migration, tools
-- [ ] T095 [US2] In `documentation/todo.md`, tick "Shared JWT validation setup". OWNER: approve the push and pull request 4, then merge
+- [X] T095 [US2] In `documentation/todo.md`, tick "Shared JWT validation setup". OWNER: approve the push and pull request 4, then merge
 
 **Checkpoint**: Conference on `main` has no sign-in of its own. The hosted one is still the old version
 
@@ -277,10 +277,10 @@ One stage at a time, guided. No connection string, key or password in a chat, is
 
 ## Phase 11: Conference goes live with the hub's sign-in (User Stories 2 and 6) — OWNER
 
-- [ ] T096 [US2] OWNER: quickstart 8.1 and 8.2: add the three settings from `identity/specs/001-identity-api/contracts/configuration.md` on Render and keep the old ones, review `migration-script`, then approve the tag `conference-migrate-<date>`. Expect one migration that changes nothing
-- [ ] T097 [US6] OWNER: quickstart 8.3: run `apps/conference/tools/Test-Walkthrough.ps1` with both addresses. Expect `0 failed` (US6-4, SC-001, SC-003). If something fails, follow "Going back" in the quickstart and report
-- [ ] T098 [US2] OWNER: quickstart 8.4 and 8.5: reset the password of `conference_app`, get its string with `identity/tools/Initialize-IdentityDatabase.ps1`, switch Conference to it, run the walkthrough again, and only then delete `Auth__SigningKey` on Render
-- [ ] T099 [US6] OWNER: the final checks in `identity/specs/001-identity-api/quickstart.md` step 9: a sign-in after 20 minutes without traffic (SC-007), testing tokens refused by the old service and the other way around (FR-028), the walkthrough with `-CheckShutOut`, and nothing changed on the old service (SC-010)
+- [X] T096 [US2] OWNER: quickstart 8.1 and 8.2: add the three settings from `identity/specs/001-identity-api/contracts/configuration.md` on Render and keep the old ones, review `migration-script`, then approve the tag `conference-migrate-<date>`. Expect one migration that changes nothing
+- [X] T097 [US6] OWNER: quickstart 8.3: run `apps/conference/tools/Test-Walkthrough.ps1` with both addresses. Expect `0 failed` (US6-4, SC-001, SC-003). If something fails, follow "Going back" in the quickstart and report
+- [X] T098 [US2] OWNER: quickstart 8.4 and 8.5: reset the password of `conference_app`, get its string with `identity/tools/Initialize-IdentityDatabase.ps1`, switch Conference to it, run the walkthrough again, and only then delete `Auth__SigningKey` on Render
+- [X] T099 [US6] OWNER: the final checks in `identity/specs/001-identity-api/quickstart.md` step 9: a sign-in after 20 minutes without traffic (SC-007), testing tokens refused by the old service and the other way around (FR-028), the walkthrough with `-CheckShutOut`, and nothing changed on the old service (SC-010)
 
 **Checkpoint**: all six stories are proven on the testing services
 
@@ -288,9 +288,9 @@ One stage at a time, guided. No connection string, key or password in a chat, is
 
 ## Phase 12: Polish — pull request 5
 
-- [ ] T100 [P] Update `documentation/todo.md`: step 4 done with its date. Add to step 5: move the real accounts with the steps in `contracts/account-move.md` (FR-039), start from an empty identity database, and decide on a limit on sign-in attempts per address. Add to "Later": remove Conference's unused user tables with a migration written by hand, and look at published keys (JWKS) when there are more than three or four apps
-- [ ] T101 [P] Update `documentation/architecture.md` (migration step 4), `README.md`, `CLAUDE.md` (status and next step), and the status in `identity/specs/001-identity-api/spec.md`. Read `ID/README.md` and `CONF/README.md` once more against what is really hosted (FR-046)
-- [ ] T102 Tick the finished tasks in `identity/specs/001-identity-api/tasks.md`. OWNER: approve the push and pull request 5, then merge. A week later, check the used hours on Render's billing page (research R16)
+- [X] T100 [P] Update `documentation/todo.md`: step 4 done with its date. Add to step 5: move the real accounts with the steps in `contracts/account-move.md` (FR-039), start from an empty identity database, and decide on a limit on sign-in attempts per address. Add to "Later": remove Conference's unused user tables with a migration written by hand, and look at published keys (JWKS) when there are more than three or four apps
+- [X] T101 [P] Update `documentation/architecture.md` (migration step 4), `README.md`, `CLAUDE.md` (status and next step), and the status in `identity/specs/001-identity-api/spec.md`. Read `ID/README.md` and `CONF/README.md` once more against what is really hosted (FR-046)
+- [X] T102 Tick the finished tasks in `identity/specs/001-identity-api/tasks.md`. OWNER: approve the push and pull request 5, then merge. A week later, check the used hours on Render's billing page (research R16)
 
 ---
 

@@ -16,42 +16,23 @@ Last reviewed: 2027-01-02.
 | 1 | Fresh repo, standards, Spec Kit | Done |
 | 2 | Conference back end in `apps/conference/` | Done ([spec](../apps/conference/specs/001-move-to-hub/spec.md)); runs for testing only |
 | 3 | Shared libraries in `shared/` | Done ([spec](../shared/specs/001-common-libraries/spec.md)); released to the testing service on 2026-12-31 |
-| 4 | Sign-in moves to `identity/` | **In progress** ([spec](../identity/specs/001-identity-api/spec.md)) |
-| 5 | Web app, Conference pages, cutover | Not started |
+| 4 | Sign-in moves to `identity/` | Done ([spec](../identity/specs/001-identity-api/spec.md)); identity and Conference run with it for testing since 2027-01-02 |
+| 5 | Web app, Conference pages, cutover | **Next** |
 | 6 | Other apps, one at a time | Not started |
 | 7 | Retire the old ARBCApps repo | Not started |
-
-## Before step 4
-
-- [x] Routine maintenance: redeploy the old Conference API from its latest commit, so its image is rebuilt on the current .NET base image. A restart doesn't rebuild it.
-
-## Step 4: identity (now)
-
-Decide first:
-
-- [x] Are users the same people across all apps, or separate groups? The same people: one account each, with a role per app.
-- [x] How do existing Conference users move to identity? One copy that keeps their IDs and passwords; everyone signs in again once. Rehearsed in this step, done for real at cutover.
-
-Then build:
-
-- [x] Write the spec, plan and tasks in `identity/specs/`
-- [x] Identity API: sign-in, refresh tokens, lockout, password reset, user management, roles per app
-- [x] Sign tokens with a private key (RS256)
-- [x] Shared JWT validation setup in `shared/`; Conference only validates tokens and no longer issues them
-- [x] Clean up expired refresh tokens. In identity, each successful sign-in removes the ones that have run out.
-  - Delete only rows past their expiry date. Used tokens that haven't expired must stay: they are how a copied token is detected.
-- [x] CI and migrate workflows, Render service and database schema for identity
-- [ ] Release Conference with the hub's sign-in to its testing service, and check every role there
 
 ## Step 5: web app, Conference pages and cutover
 
 - [ ] Scaffold `web/` and `packages/`, with the ESLint boundary rule, `ignore-scripts` and Dependabot
 - [ ] Shell: login, launcher and top bar
+- [ ] When renewing a sign-in gets no answer, try again, and sign the person out only after a 401. On Render's free plan identity falls asleep after 15 minutes without traffic, which is as long as an access token lasts.
+- [ ] Decide on a limit on sign-in attempts per address. Today an account locks after five wrong passwords, but nothing stops someone from trying many accounts.
 - [ ] Cloudflare hosting with preview URLs, and the web app's address in each API's CORS list
 - [ ] Decide whether to generate the TypeScript types and API client from OpenAPI
 - [ ] Go through the old repo's pending to-do list and bring over what still applies
 - [ ] Conference pages in React
 - [ ] Cutover: point the hub at production data, move users to the new pages, retire the old service and its web app
+  - Move the real accounts with the steps in [account-move.md](../identity/specs/001-identity-api/contracts/account-move.md#at-cutover-step-5), into an **empty** identity database: the move skips accounts that are already there, so rehearsed ones would keep old passwords and roles.
 - [ ] After cutover: remove the five account tables that Conference no longer uses, and the `case_insensitive` collation. Write that migration by hand, because EF Core no longer knows them (see the migration `StopUsingUserTables`).
 
 ## Step 6: other apps
@@ -79,4 +60,6 @@ Then, each with its own spec:
 - [ ] Copy the old Conference specs (001–019) into this repo. Check them for secrets and private details first, because the old repo is private.
 - [ ] Register a custom domain with a subdomain for the web app, the APIs and media
 - [ ] Send password reset codes by email. Until then a hub admin hands the code over. Needs an email provider, and ideally the custom domain first.
+- [ ] From 2027-01-09: check the used hours on Render's billing page. All free services together get 750 hours a month, and there are three now.
+- [ ] Let apps read identity's public keys from an address (JWKS) instead of a setting, once there are more than three or four apps
 - [ ] Update `actions/cache@v4` and `actions/upload-artifact@v4` in the workflows to versions that don't run on the deprecated Node 20

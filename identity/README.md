@@ -9,8 +9,8 @@ five wrong passwords, seeing your own profile and roles, changing a password, re
 the first hub admin. A hub admin can create accounts, give, change and take away roles, turn an account off and on, and hand
 over a reset code. There is always at least one hub admin left.
 
-It is hosted for testing, with a copy of Conference's accounts. Conference's code has no sign-in of its own any more and accepts
-these tokens; its testing service switches over with its next release. Real users stay on the old service until cutover.
+It is hosted for testing, with a copy of Conference's accounts, and the hub's Conference accepts its tokens there. Conference has no
+sign-in of its own any more. Real users stay on the old service until cutover.
 
 ## Layout
 
@@ -216,13 +216,14 @@ Identity doesn't start when its private key doesn't belong to one of its public 
 ## After "Reset from parent"
 
 Resetting the `conference-hub` branch in Neon also removes the database `identity`, with every account and role made there, and the
-logins `identity_app` and `conference_app`. Identity doesn't work until you have done this:
+logins `identity_app` and `conference_app`. Identity and Conference don't work until you have done this:
 
-1. Finish Conference's own steps first, in [its README](../apps/conference/README.md#refresh-the-copy-from-production). If the
-   branch role's password changed, or you created the branch again, update `NEON_DIRECT_DATABASE_URL` in both GitHub environments.
-2. Run `Initialize-IdentityDatabase.ps1`, and put the new string for `identity_app` on Render. When Conference already uses
-   `conference_app`, run it once more for that one.
+1. Do steps 1 to 4 in [Conference's README](../apps/conference/README.md#refresh-the-copy-from-production) first. If the branch
+   role's password changed, or you created the branch again, update `NEON_DIRECT_DATABASE_URL` in both GitHub environments.
+2. Run `Initialize-IdentityDatabase.ps1` twice: for `identity_app`, and for `conference_app`. Put each string on Render, in its own
+   service.
 3. Release identity again with a new tag, which creates the tables.
 4. Run `Move-ConferenceAccounts.ps1` and `Add-FirstHubAdmin.ps1`. Create accounts that existed only in identity by hand.
+5. Resume Conference's Render service.
 
 The signing key and the other settings stay as they are.
